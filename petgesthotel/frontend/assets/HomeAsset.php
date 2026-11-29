@@ -20,6 +20,10 @@ class HomeAsset extends AssetBundle
         'css/booking.css',
         'css/home.css',
     ];
+    public $js = [
+        'js/pendulum.js',
+        'js/medalhas.js',
+    ];
     public $depends = [
         AppAsset::class,
     ];

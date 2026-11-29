@@ -103,6 +103,19 @@ class SiteController extends Controller
     }
 
     /**
+     * Apresentação do hotel (serviços, como funciona, a app, perguntas) para quem já tem conta:
+     * a página inicial do cliente é a área pessoal, por isso os links do menu vêm para aqui.
+     */
+    public function actionHotel(): string|Response
+    {
+        if (Yii::$app->user->isGuest) {
+            return $this->redirect(['index']); // para o visitante, a landing já é isto
+        }
+        $this->layout = 'landing';
+        return $this->render('index');
+    }
+
+    /**
      * Lugares livres por quarto entre duas datas (RF-FO-06 / RF-AM-13). Público: serve o formulário
      * de reserva e pode servir a app. GET entrada=AAAA-MM-DD, saida=AAAA-MM-DD, ignorar=id (opcional).
      *
