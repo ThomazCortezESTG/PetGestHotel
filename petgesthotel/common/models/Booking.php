@@ -258,6 +258,12 @@ class Booking extends \yii\db\ActiveRecord
             $this->addError('status', 'Não pode aceitar: ' . implode(' ', $conflitos));
             return false;
         }
+        // capacidade (RF-FO-06): os pendentes não ocupam lugar, por isso volta a verificar-se ao aceitar
+        $pedidos = array_map(static fn ($l) => [(int) $l->id_quarto, $l->getEntrada(), $l->getSaida()], $this->bookingAnimalQuartos);
+        if ($semLugar = Quarto::semLugar($pedidos, (int) $this->id)) {
+            $this->addError('status', 'Não pode aceitar: ' . $semLugar);
+            return false;
+        }
         if (!$this->mudarEstado(self::STATUS_CONFIRMADA)) {
             return false;
         }

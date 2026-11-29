@@ -15,6 +15,8 @@ use yii\helpers\Url;
  * - "mensagem" (ref_id = conversa): mensagens novas do hotel. Enquanto não é lida, as mensagens
  *   seguintes da mesma conversa juntam-se na mesma notificação ("3 mensagens novas de Ana").
  * - "reserva" (ref_id = reserva): a reserva foi confirmada, rejeitada, teve check-in ou check-out.
+ * - "atividade" (ref_id = reserva): o diário da estadia (comeu, passeou...). Como as mensagens, enquanto
+ *   não é lida, as atividades seguintes da mesma reserva juntam-se ("3 novidades de Luna e Bobi").
  *
  * Para acrescentar um tipo: uma constante, um método como novaMensagem() e o destino em url().
  *
@@ -35,6 +37,7 @@ class Notificacao extends ActiveRecord
 {
     public const TIPO_MENSAGEM = 'mensagem';
     public const TIPO_RESERVA = 'reserva';
+    public const TIPO_ATIVIDADE = 'atividade';
 
     public static function tableName(): string
     {
@@ -131,6 +134,60 @@ class Notificacao extends ActiveRecord
     }
 
     /**
+     * Nova entrada no diário da estadia (chamado em Historico::afterSave).
+     * Junta-se à notificação ainda não lida da mesma reserva, se existir.
+     */
+    public static function novaAtividade(Historico $h): ?self
+    {
+        $baq = $h->bookingAnimal;
+        $booking = $baq?->booking;
+        if ($booking === null) {
+            return null;
+        }
+        $idCliente = (int) $booking->id_user;
+        $nome = $baq->animal->nome ?? 'o seu animal';
+
+        $n = self::find()->where([
+            'id_user' => $idCliente,
+            'tipo' => self::TIPO_ATIVIDADE,
+            'ref_id' => $booking->id,
+            'lida' => false,
+        ])->one();
+
+        $agora = time();
+        if ($n === null) {
+            $n = new self([
+                'id_user' => $idCliente,
+                'tipo' => self::TIPO_ATIVIDADE,
+                'ref_id' => $booking->id,
+                'quantidade' => 1,
+                'lida' => false,
+                'created_at' => $agora,
+            ]);
+            $n->titulo = 'Novidades de ' . $nome;
+        } else {
+            $n->quantidade++;
+            // nomes dos animais com novidades por ler, a partir do diário (para "Luna e Bobi")
+            $nomes = Historico::find()->alias('h')
+                ->innerJoin(['baq' => BookingAnimalQuarto::tableName()], 'baq.id = h.id_booking_animal')
+                ->innerJoin(['a' => Animal::tableName()], 'a.id = baq.id_animal')
+                ->where(['baq.id_booking' => $booking->id])
+                ->andWhere(['>=', 'h.data_hora', date('Y-m-d H:i:s', (int) $n->created_at)])
+                ->select('a.nome')->distinct()->column();
+            $nomes = $nomes ?: [$nome];
+            $ultimo = array_pop($nomes);
+            $lista = $nomes === [] ? $ultimo : implode(', ', $nomes) . ' e ' . $ultimo;
+            $n->titulo = $n->quantidade . ' novidades de ' . $lista;
+        }
+        $n->texto = mb_strimwidth($h->frase($nome), 0, 200, '…');
+        $n->updated_at = $agora;
+        $n->save(false);
+
+        Mqtt::publicar(self::topico($idCliente), ['tipo' => 'notificacao', 'notificacao' => $n->id]);
+        return $n;
+    }
+
+    /**
      * Marca como lidas as notificações de um utilizador (todas, de um tipo, ou de um tipo e referência).
      */
     public static function marcarLidas(int $idUser, ?string $tipo = null, ?int $refId = null): int
@@ -172,6 +229,7 @@ class Notificacao extends ActiveRecord
         return match ($this->tipo) {
             self::TIPO_MENSAGEM => Url::to(['/conversa/view', 'id' => $this->ref_id]),
             self::TIPO_RESERVA => Url::to(['/booking/view', 'id' => $this->ref_id]),
+            self::TIPO_ATIVIDADE => Url::to(['/booking/view', 'id' => $this->ref_id, '#' => 'diario']),
             default => null,
         };
     }

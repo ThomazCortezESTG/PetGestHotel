@@ -114,6 +114,17 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                 </a>
             <?php endif; ?>
 
+            <?php // ---------- diário da estadia (o que a equipa registou) ---------- ?>
+            <?php if (in_array($model->status, [Booking::STATUS_EM_CURSO, Booking::STATUS_CONCLUIDA], true)): ?>
+                <div class="pg-acct__group pg-bk-diary-group" role="group" aria-labelledby="h-diario" id="diario">
+                    <div class="pg-acct__group-head">
+                        <h2 id="h-diario">Diário da estadia</h2>
+                        <p>Refeições, passeios e medicação, registados pela equipa.</p>
+                    </div>
+                    <?= $this->render('_diario', ['booking' => $model]) ?>
+                </div>
+            <?php endif; ?>
+
             <?php // ---------- animais ---------- ?>
             <div class="pg-acct__group" role="group" aria-labelledby="h-animais">
                 <div class="pg-acct__group-head"><h2 id="h-animais">Animais</h2><p>Quem fica no hotel e em que quarto.</p></div>

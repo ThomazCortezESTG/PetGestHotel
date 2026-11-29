@@ -97,6 +97,10 @@ $cores = [
                 </table>
             </div>
         </div>
+
+        <?php if (in_array($booking->status, [Booking::STATUS_EM_CURSO, Booking::STATUS_CONCLUIDA], true)): ?>
+            <?= $this->render('_diario', ['booking' => $booking]) ?>
+        <?php endif; ?>
     </div>
 
     <div class="col-lg-4">

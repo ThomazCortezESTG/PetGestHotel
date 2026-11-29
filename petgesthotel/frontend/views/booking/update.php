@@ -36,7 +36,7 @@ $this->title = 'Alterar reserva | PetGestHotel';
     <div class="pg-acct__wrap pg-acct__body">
         <?= $this->render('@frontend/views/perfil/_nav', ['active' => 'reservas']) ?>
         <div class="pg-acct__main">
-            <?= $this->render('_form', compact('model', 'quartos', 'animais', 'servicos', 'escolhas')) ?>
+            <?= $this->render('_form', compact('model', 'quartos', 'animais', 'servicos', 'escolhas', 'livres')) ?>
         </div>
     </div>
 </div>
