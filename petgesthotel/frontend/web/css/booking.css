@@ -470,3 +470,112 @@
     .pg-bk-card { animation: none; transition: none; }
     .pg-bk-room, .pg-bk-service, .pg-bk-animal, .pg-bk-contact { transition: none; }
 }
+
+/* ---------- Diário da estadia (booking/_diario.php: página da reserva e página inicial) ---------- */
+.pg-diary { display: grid; gap: 24px; min-width: 0; }
+.pg-diary__pets { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pg-diary__pet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px 32px;
+    align-items: center;
+    padding: 18px 20px;
+    border: 1px solid var(--pg-line);
+    border-radius: var(--pg-radius);
+    background: var(--pg-white);
+}
+@media (min-width: 768px) {
+    .pg-diary__pet { grid-template-columns: minmax(200px, 1fr) auto; }
+}
+.pg-diary__who { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.pg-diary__name { display: block; font: 700 20px/1.2 var(--pg-font-display); color: var(--pg-navy); }
+.pg-diary__now { margin: 4px 0 0; font-weight: 600; color: var(--pg-teal-text); }
+.pg-diary__now span { font-weight: 400; color: var(--pg-ink-2); }
+
+.pg-diary__stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.pg-diary__stat {
+    min-width: 112px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--pg-teal-soft);
+}
+.pg-diary__stat dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pg-teal-dark);
+}
+.pg-diary__stat dd {
+    margin: 4px 0 0;
+    font: 700 17px/1.2 var(--pg-font-body);
+    font-variant-numeric: tabular-nums;
+    color: var(--pg-navy);
+}
+.pg-diary__stat.is-empty { background: #F1F5F6; }
+.pg-diary__stat.is-empty dt { color: var(--pg-ink-2); }
+.pg-diary__stat.is-empty dd { font-weight: 400; color: var(--pg-ink-2); }
+
+.pg-diary__empty { margin: 0; color: var(--pg-ink-2); line-height: 1.6; max-width: 60ch; }
+.pg-diary__day {
+    margin: 8px 0 -8px;
+    font: 700 14px/1 var(--pg-font-body);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--pg-ink-2);
+}
+.pg-diary__timeline { margin: 0; padding: 0; list-style: none; }
+.pg-diary__entry {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px 32px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding-bottom: 14px;
+}
+/* a linha que liga os pontos */
+.pg-diary__entry:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: calc(48px + 12px + 15px);
+    top: 32px;
+    bottom: 0;
+    width: 2px;
+    background: var(--pg-line);
+}
+.pg-diary__entry time {
+    padding-top: 6px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--pg-ink-2);
+    text-align: right;
+}
+.pg-diary__dot {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--pg-teal-soft);
+    color: var(--pg-teal-dark);
+}
+.pg-diary__entry--refeicao .pg-diary__dot { background: #FFF1DF; color: #8A4B00; }
+.pg-diary__entry--medicacao .pg-diary__dot { background: #FDECEA; color: #A3271A; }
+.pg-diary__entry--dormir .pg-diary__dot { background: #E8ECF6; color: #2F3F73; }
+.pg-diary__entry p { margin: 0; padding-top: 5px; line-height: 1.5; color: var(--pg-navy); }
+.pg-diary__note { color: var(--pg-ink-2); }
+/* na página da reserva o diário ocupa o resto da linha do grupo (não há coluna de ação) */
+@media (min-width: 768px) {
+    .pg-bk-diary-group { grid-template-columns: 260px minmax(0, 1fr); }
+}
+.pg-bk-diary-group { scroll-margin-top: 96px; }
+
+/* lugares livres por quarto (RF-FO-06): "Últimos 3 lugares" / "Esgotado nestas datas" */
+.pg-bk-room__left { font-size: 13px; font-weight: 600; color: #8A4B00; }
+.pg-bk-room__left:empty { display: none; }
+.pg-bk-room.is-full { cursor: not-allowed; background: #F1F5F6; border-style: dashed; }
+.pg-bk-room.is-full:hover { border-color: var(--pg-line); }
+.pg-bk-room.is-full .pg-bk-room__name,
+.pg-bk-room.is-full .pg-bk-room__price { color: var(--pg-ink-2); text-decoration: line-through; }
+.pg-bk-room.is-full .pg-bk-room__left { color: #A3271A; }

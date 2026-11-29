@@ -9,6 +9,8 @@ use yii\helpers\Url;
 
 $hotel = Yii::$app->params['hotel'];
 $mapa = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($hotel['morada'] . ', ' . $hotel['codigoPostal']);
+// a apresentação do hotel: landing para visitantes e equipa, site/hotel para o cliente com sessão (ver _header.php)
+$landing = !Yii::$app->user->isGuest && !Yii::$app->user->can('accessBackend') ? '/site/hotel' : '/site/index';
 ?>
 <footer class="pg-footer">
     <div class="pg-container">
@@ -24,9 +26,9 @@ $mapa = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($hotel
             <div class="pg-footer__cols">
                 <div class="pg-footer__col">
                     <h2>Hotel</h2>
-                    <a href="<?= Url::to(['/site/index', '#' => 'servicos']) ?>">Serviços</a>
-                    <a href="<?= Url::to(['/site/index', '#' => 'como-funciona']) ?>">Como funciona</a>
-                    <a href="<?= Url::to(['/site/index', '#' => 'app']) ?>">A app</a>
+                    <a href="<?= Url::to([$landing, '#' => 'servicos']) ?>">Serviços</a>
+                    <a href="<?= Url::to([$landing, '#' => 'como-funciona']) ?>">Como funciona</a>
+                    <a href="<?= Url::to([$landing, '#' => 'app']) ?>">A app</a>
                     <a href="<?= Url::to(['/site/about']) ?>">Sobre nós</a>
                 </div>
                 <div class="pg-footer__col">

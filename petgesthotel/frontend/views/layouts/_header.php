@@ -7,9 +7,13 @@ declare(strict_types=1);
 use yii\helpers\Html;
 use yii\helpers\Url;
 
-// Na landing as âncoras são locais (#servicos); nas outras páginas voltam à landing.
-$isHome = Yii::$app->controller->route === 'site/index';
-$anchor = static fn(string $id): string => $isHome ? '#' . $id : Url::to(['/site/index', '#' => $id]);
+// As secções da apresentação do hotel (#servicos...) estão na landing. O cliente com sessão tem a área pessoal
+// em site/index, por isso para ele a apresentação fica em site/hotel. Na própria página, as âncoras são locais.
+$user = Yii::$app->user;
+$route = Yii::$app->controller->route;
+$landing = !$user->isGuest && !$user->can('accessBackend') ? '/site/hotel' : '/site/index';
+$naLanding = $route === ltrim($landing, '/');
+$anchor = static fn(string $id): string => $naLanding ? '#' . $id : Url::to([$landing, '#' => $id]);
 ?>
 <header class="pg-header" id="pg-header">
     <div class="pg-container pg-header__inner">

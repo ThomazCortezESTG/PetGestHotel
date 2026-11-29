@@ -78,14 +78,15 @@ $servicos = [
         <h1 class="pg-hero__title" id="hero-title" data-reveal>Férias descansadas para si e para o seu animal.</h1>
         <p class="pg-hero__text" data-reveal>Reserve online, acompanhe o dia dele pela app e receba fotos e vídeos sempre que a equipa tiver novidades.</p>
 
-        <form class="pg-booking" data-reveal method="get" action="<?= Url::to(['/reserva/create']) ?>">
+        <?php // visitante: o login pede-se no booking/create e depois volta-se lá com as datas (SiteController::actionLogin → goBack) ?>
+        <form class="pg-booking" data-reveal method="get" action="<?= Url::to(['/booking/create']) ?>">
             <div class="pg-field">
                 <label for="pg-entrada">Entrada</label>
-                <input id="pg-entrada" name="entrada" type="date" required>
+                <input id="pg-entrada" name="entrada" type="date" min="<?= date('Y-m-d') ?>" required>
             </div>
             <div class="pg-field">
                 <label for="pg-saida">Saída</label>
-                <input id="pg-saida" name="saida" type="date" required>
+                <input id="pg-saida" name="saida" type="date" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" required>
             </div>
             <div class="pg-field pg-field--small">
                 <label for="pg-animal">Animal</label>

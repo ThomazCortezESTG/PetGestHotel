@@ -120,9 +120,62 @@
         totais.forEach(function (el) { el.textContent = euro.format(datasOk ? total : 0); });
     }
 
-    form.addEventListener('change', atualizar);
+    // ---------- lugares livres por quarto nas datas escolhidas (RF-FO-06) ----------
+    // O servidor volta a verificar ao guardar; isto só avisa antes.
+    var urlLivres = form.getAttribute('data-bk-disponibilidade');
+    var pedidoLivres = 0;
+    var temporizador = null;
+
+    function textoLivres(n) {
+        if (n <= 0) { return 'Esgotado nestas datas'; }
+        if (n === 1) { return 'Último lugar'; }
+        if (n <= 5) { return 'Últimos ' + n + ' lugares'; }
+        return '';
+    }
+
+    function mostrarLivres(livres) {
+        form.querySelectorAll('[data-bk-room]').forEach(function (label) {
+            var n = livres ? livres[label.getAttribute('data-bk-room')] : undefined;
+            var input = label.querySelector('input');
+            var cheio = n !== undefined && n <= 0 && !input.checked;
+            input.disabled = cheio;
+            label.classList.toggle('is-full', cheio);
+            label.querySelector('[data-bk-livres]').textContent = n === undefined ? '' : textoLivres(n);
+        });
+    }
+
+    function atualizarLivres() {
+        if (!urlLivres) { return; }
+        if (!inicio.value || !fim.value || noitesEntre(inicio.value, fim.value) < 1) {
+            mostrarLivres(null);
+            return;
+        }
+        var este = ++pedidoLivres;
+        var url = urlLivres + (urlLivres.indexOf('?') === -1 ? '?' : '&')
+            + 'entrada=' + encodeURIComponent(inicio.value) + '&saida=' + encodeURIComponent(fim.value);
+        fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (dados) {
+                if (este !== pedidoLivres || !dados) { return; } // chegou uma resposta mais recente
+                var livres = {};
+                dados.quartos.forEach(function (q) { livres[q.id] = q.livres; });
+                mostrarLivres(livres);
+            })
+            .catch(function () { /* sem rede: o servidor verifica ao guardar */ });
+    }
+
+    function datasMudaram() {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(atualizarLivres, 250);
+    }
+
+    form.addEventListener('change', function (e) {
+        atualizar();
+        if (e.target === inicio || e.target === fim) { datasMudaram(); }
+    });
     form.addEventListener('input', function (e) {
         if (e.target.type === 'date') { atualizar(); }
+        if (e.target === inicio || e.target === fim) { datasMudaram(); }
     });
     atualizar();
 }());

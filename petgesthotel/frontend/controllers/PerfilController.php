@@ -240,6 +240,11 @@ class PerfilController extends Controller
                 Yii::$app->session->setFlash('success', $isNew
                     ? 'Perfil criado. Já pode adicionar o seu primeiro animal.'
                     : 'Perfil atualizado.');
+                // se veio de uma reserva a meio (landing → login → perfil), volta para ela
+                $voltar = Yii::$app->user->getReturnUrl(null);
+                if ($isNew && $voltar !== null && str_contains((string) $voltar, 'booking/create')) {
+                    return $this->goBack();
+                }
                 return $this->redirect(['index']);
             }
         }

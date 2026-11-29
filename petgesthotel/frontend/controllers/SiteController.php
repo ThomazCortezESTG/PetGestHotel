@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace frontend\controllers;
 
+use common\models\Animal;
+use common\models\Booking;
 use common\models\LoginForm;
+use common\models\Notificacao;
 use frontend\models\ContactForm;
 use frontend\models\PasswordResetRequestForm;
 use frontend\models\ResendVerificationEmailForm;
@@ -91,7 +94,98 @@ class SiteController extends Controller
     public function actionIndex(): string
     {
         $this->layout = 'landing';
+        $user = Yii::$app->user;
+        // o cliente com sessão tem a sua página inicial; visitantes e equipa veem a landing
+        if (!$user->isGuest && !$user->can('accessBackend')) {
+            return $this->render('home', $this->dadosHome((int) $user->id));
+        }
         return $this->render('index');
+    }
+
+    /**
+     * Apresentação do hotel (serviços, como funciona, a app, perguntas) para quem já tem conta:
+     * a página inicial do cliente é a área pessoal, por isso os links do menu vêm para aqui.
+     */
+    public function actionHotel(): string|Response
+    {
+        if (Yii::$app->user->isGuest) {
+            return $this->redirect(['index']); // para o visitante, a landing já é isto
+        }
+        $this->layout = 'landing';
+        return $this->render('index');
+    }
+
+    /**
+     * Lugares livres por quarto entre duas datas (RF-FO-06 / RF-AM-13). Público: serve o formulário
+     * de reserva e pode servir a app. GET entrada=AAAA-MM-DD, saida=AAAA-MM-DD, ignorar=id (opcional).
+     *
+     * Resposta: {"entrada": "...", "saida": "...", "quartos": [{"id", "categoria", "preco", "livres"}]}
+     */
+    public function actionDisponibilidade(string $entrada = '', string $saida = '', ?int $ignorar = null): Response
+    {
+        $res = Yii::$app->response;
+        $res->format = Response::FORMAT_JSON;
+        $valida = static fn (string $d): bool => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) !== false;
+        if (!$valida($entrada) || !$valida($saida) || $saida <= $entrada) {
+            $res->statusCode = 422;
+            $res->data = ['erro' => 'Indique a entrada e a saída (AAAA-MM-DD), com a saída depois da entrada.'];
+            return $res;
+        }
+        if ((new \DateTimeImmutable($entrada))->diff(new \DateTimeImmutable($saida))->days > 366) {
+            $res->statusCode = 422;
+            $res->data = ['erro' => 'A estadia não pode ter mais de um ano.'];
+            return $res;
+        }
+        // só se pode descontar uma reserva própria (ao alterar um pedido)
+        if ($ignorar !== null && (Yii::$app->user->isGuest || !Booking::find()->where(['id' => $ignorar, 'id_user' => Yii::$app->user->id])->exists())) {
+            $ignorar = null;
+        }
+
+        $livres = \common\models\Quarto::lugaresLivres($entrada, $saida, $ignorar);
+        $quartos = [];
+        foreach (\common\models\Quarto::find()->orderBy(['preco' => SORT_ASC])->all() as $q) {
+            $quartos[] = [
+                'id' => (int) $q->id,
+                'categoria' => ucfirst((string) $q->categoria),
+                'preco' => (float) $q->preco,
+                'livres' => $livres[(int) $q->id] ?? 0,
+            ];
+        }
+        $res->data = ['entrada' => $entrada, 'saida' => $saida, 'quartos' => $quartos];
+        return $res;
+    }
+
+    /**
+     * Página inicial do cliente: estadias a decorrer (com o diário de hoje), a próxima reserva,
+     * as últimas notificações e os animais.
+     */
+    private function dadosHome(int $id): array
+    {
+        $identity = Yii::$app->user->identity;
+        $comLinhas = ['bookingAnimalQuartos.animal.racaPrincipal', 'bookingAnimalQuartos.quarto', 'conversa.colaborador.userProfile'];
+
+        $emCurso = Booking::find()
+            ->with($comLinhas)
+            ->where(['id_user' => $id, 'status' => Booking::STATUS_EM_CURSO])
+            ->orderBy(['datainicio' => SORT_ASC])
+            ->all();
+
+        $proxima = Booking::find()
+            ->with($comLinhas)
+            ->where(['id_user' => $id, 'status' => [Booking::STATUS_PENDENTE, Booking::STATUS_CONFIRMADA]])
+            ->andWhere(['>=', 'datafim', date('Y-m-d')])
+            ->orderBy(['datainicio' => SORT_ASC])
+            ->one();
+
+        return [
+            'user' => $identity,
+            'profile' => $identity->userProfile,
+            'animais' => Animal::find()->with('racaPrincipal')->where(['id_user' => $id])->orderBy(['nome' => SORT_ASC])->all(),
+            'emCurso' => $emCurso,
+            'proxima' => $proxima,
+            'notificacoes' => Notificacao::recentes($id, 5),
+            'temReservas' => Booking::find()->where(['id_user' => $id])->exists(),
+        ];
     }
 
     /**
@@ -116,7 +210,8 @@ class SiteController extends Controller
                 Yii::$app->session->setFlash('info', 'Bem-vindo! Falta só completar o seu perfil.');
                 return $this->redirect(['/perfil/update']);
             }
-            return $this->goHome();
+            // volta para onde ia (ex.: a reserva pedida na landing, com as datas); senão, a página inicial
+            return $this->goBack();
         }
 
         $model->password = '';
