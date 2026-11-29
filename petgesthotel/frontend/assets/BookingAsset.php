@@ -19,6 +19,8 @@ class BookingAsset extends AssetBundle
         'css/booking.css',
     ];
     public $js = [
+        'js/pendulum.js',
+        'js/medalhas.js', // medalhas do diário da estadia
         'js/booking.js',
     ];
     public $depends = [
