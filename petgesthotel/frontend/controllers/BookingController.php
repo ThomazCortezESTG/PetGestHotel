@@ -95,6 +95,16 @@ class BookingController extends Controller
      */
     public function actionCreate()
     {
+        // RF-FO-25: sem perfil completo não se reserva. Depois de o completar, volta aqui (com as datas).
+        $profile = Yii::$app->user->identity->userProfile;
+        if ($profile === null || !$profile->isComplete()) {
+            Yii::$app->user->setReturnUrl(Yii::$app->request->url);
+            Yii::$app->session->setFlash('info', 'Antes de reservar, complete o seu perfil: a equipa precisa de o poder contactar.');
+            return $this->redirect(['/perfil/update']);
+        }
+        // já chegou à reserva: o "voltar para onde ia" do login não deve ficar para a próxima vez
+        Yii::$app->session->remove(Yii::$app->user->returnUrlParam);
+
         $model = new Booking();
         $escolhas = [];
 
@@ -110,6 +120,21 @@ class BookingController extends Controller
             }
         } else {
             $model->loadDefaultValues();
+            // datas vindas do formulário rápido (página inicial / landing): ?entrada=AAAA-MM-DD&saida=AAAA-MM-DD
+            $data = static fn ($v): ?string => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) !== false ? $v : null;
+            $entrada = $data($this->request->get('entrada'));
+            $saida = $data($this->request->get('saida'));
+            if ($entrada !== null && $entrada >= date('Y-m-d')) {
+                $model->datainicio = $entrada;
+                if ($saida !== null && $saida > $entrada) {
+                    $model->datafim = $saida;
+                }
+            }
+            // ?tipo=cao|gato (landing): se só há um animal dessa espécie, já vem escolhido
+            $tipo = ['cao' => 'Cão', 'gato' => 'Gato'][(string) $this->request->get('tipo')] ?? null;
+            if ($tipo !== null) {
+                $escolhas = $this->preEscolha($tipo, $model);
+            }
         }
 
         return $this->render('create', $this->dadosFormulario($model, $escolhas));
@@ -241,6 +266,15 @@ class BookingController extends Controller
                 throw new \DomainException(implode(' ', $conflitos));
             }
 
+            // há lugar nesse quarto em todas as noites? (RF-FO-06)
+            $pedidos = [];
+            foreach ($vem as $idAnimal => $e) {
+                $pedidos[] = [(int) $e['quarto'], $datasAnimal[$idAnimal][0], $datasAnimal[$idAnimal][1]];
+            }
+            if ($semLugar = Quarto::semLugar($pedidos, $nova ? null : (int) $model->id)) {
+                throw new \DomainException($semLugar . ' Escolha outro quarto ou outras datas.');
+            }
+
             if (!$model->save(false)) {
                 throw new \DomainException('Não foi possível guardar a reserva.');
             }
@@ -294,9 +328,33 @@ class BookingController extends Controller
         }
     }
 
+    /**
+     * Se o cliente tem exatamente um animal da espécie pedida, deixa-o escolhido no quarto mais barato com lugar.
+     */
+    private function preEscolha(string $especie, Booking $model): array
+    {
+        $doTipo = array_values(array_filter(
+            Animal::find()->with('racaPrincipal')->where(['id_user' => Yii::$app->user->id])->all(),
+            static fn (Animal $a) => $a->getEspecie() === $especie
+        ));
+        if (count($doTipo) !== 1) {
+            return [];
+        }
+        $livres = $model->datainicio && $model->datafim ? Quarto::lugaresLivres($model->datainicio, $model->datafim) : [];
+        foreach (Quarto::find()->orderBy(['preco' => SORT_ASC])->all() as $q) {
+            if ($livres === [] || ($livres[(int) $q->id] ?? 0) > 0) {
+                return [(int) $doTipo[0]->id => ['quarto' => (int) $q->id, 'servicos' => [], 'proprias' => false, 'inicio' => null, 'fim' => null]];
+            }
+        }
+        return [];
+    }
+
     private function dadosFormulario(Booking $model, array $escolhas): array
     {
+        $temDatas = $model->datainicio && $model->datafim && $model->datafim > $model->datainicio;
         return [
+            // lugares livres por quarto nas datas escolhidas (sem contar a própria reserva, ao alterar)
+            'livres'   => $temDatas ? Quarto::lugaresLivres($model->datainicio, $model->datafim, $model->isNewRecord ? null : (int) $model->id) : null,
             'model'    => $model,
             'quartos'  => Quarto::find()->orderBy(['preco' => SORT_ASC])->all(),
             'animais'  => Animal::find()->with(['racaPrincipal', 'racaSecundaria'])->where(['id_user' => Yii::$app->user->id])->orderBy(['nome' => SORT_ASC])->all(),

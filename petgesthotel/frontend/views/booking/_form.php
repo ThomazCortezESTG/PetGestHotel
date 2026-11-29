@@ -17,6 +17,7 @@ declare(strict_types=1);
  * @var common\models\Animal[] $animais
  * @var common\models\ServicosExtras[] $servicos
  * @var array $escolhas [id_animal => ['quarto', 'servicos', 'proprias', 'inicio', 'fim']]
+ * @var array|null $livres [id_quarto => lugares livres nas datas] (null = ainda sem datas). O booking.js atualiza ao mudar as datas.
  */
 
 use yii\bootstrap5\ActiveForm;
@@ -31,6 +32,21 @@ if ($isNew && empty($model->datainicio)) {
 $fmtPreco = static fn ($v): string => number_format((float) $v, 2, ',', ' ') . ' €';
 // se só há um animal, já vem escolhido (no quarto mais barato)
 $soUmAnimal = count($animais) === 1 && $escolhas === [] && $isNew;
+// quarto pré-escolhido nesse caso: o mais barato que ainda tem lugar
+$quartoInicial = '';
+foreach ($quartos as $q) {
+    if ($livres === null || ($livres[(int) $q->id] ?? 0) > 0) {
+        $quartoInicial = (string) $q->id;
+        break;
+    }
+}
+// "Esgotado" / "Últimos 3 lugares" / nada (há muitos)
+$textoLivres = static fn (?int $n): string => match (true) {
+    $n === null => '',
+    $n <= 0 => 'Esgotado nestas datas',
+    $n <= 5 => ($n === 1 ? 'Último lugar' : 'Últimos ' . $n . ' lugares'),
+    default => '',
+};
 ?>
 
 <?php if ($animais === []): ?>
@@ -48,7 +64,12 @@ $soUmAnimal = count($animais) === 1 && $escolhas === [] && $isNew;
 
 <?php $form = ActiveForm::begin([
     'id' => 'form-booking',
-    'options' => ['class' => 'pg-acct__form pg-bk-form', 'novalidate' => true, 'data-booking-form' => true],
+    'options' => [
+        'class' => 'pg-acct__form pg-bk-form',
+        'novalidate' => true,
+        'data-booking-form' => true,
+        'data-bk-disponibilidade' => Url::to(['/site/disponibilidade', 'ignorar' => $isNew ? null : $model->id]),
+    ],
 ]); ?>
 
     <div class="pg-acct__group" role="group" aria-labelledby="h-datas">
@@ -73,7 +94,7 @@ $soUmAnimal = count($animais) === 1 && $escolhas === [] && $isNew;
             <?php foreach ($animais as $animal):
                 $id = (int) $animal->id;
                 $e = $escolhas[$id] ?? [];
-                $escolhido = (string) ($e['quarto'] ?? ($soUmAnimal ? ($quartos[0]->id ?? '') : ''));
+                $escolhido = (string) ($e['quarto'] ?? ($soUmAnimal ? $quartoInicial : ''));
                 $servEscolhidos = array_map('intval', $e['servicos'] ?? []);
                 $proprias = !empty($e['proprias']);
             ?>
@@ -92,11 +113,15 @@ $soUmAnimal = count($animais) === 1 && $escolhas === [] && $isNew;
                             <span class="pg-bk-room__name">Não vem</span>
                             <span class="pg-bk-room__price">desta vez</span>
                         </label>
-                        <?php foreach ($quartos as $q): ?>
-                            <label class="pg-bk-room">
-                                <input type="radio" name="quartos[<?= $id ?>]" value="<?= $q->id ?>" data-preco="<?= Html::encode((string) $q->preco) ?>" data-quarto="<?= Html::encode(ucfirst($q->categoria)) ?>"<?= $escolhido === (string) $q->id ? ' checked' : '' ?>>
+                        <?php foreach ($quartos as $q):
+                            $n = $livres === null ? null : (int) ($livres[(int) $q->id] ?? 0);
+                            $esgotado = $n !== null && $n <= 0 && $escolhido !== (string) $q->id;
+                        ?>
+                            <label class="pg-bk-room<?= $esgotado ? ' is-full' : '' ?>" data-bk-room="<?= $q->id ?>">
+                                <input type="radio" name="quartos[<?= $id ?>]" value="<?= $q->id ?>" data-preco="<?= Html::encode((string) $q->preco) ?>" data-quarto="<?= Html::encode(ucfirst($q->categoria)) ?>"<?= $escolhido === (string) $q->id ? ' checked' : '' ?><?= $esgotado ? ' disabled' : '' ?>>
                                 <span class="pg-bk-room__name"><?= Html::encode(ucfirst($q->categoria)) ?></span>
                                 <span class="pg-bk-room__price"><?= $fmtPreco($q->preco) ?> <small>/ noite</small></span>
+                                <span class="pg-bk-room__left" data-bk-livres aria-live="polite"><?= Html::encode($textoLivres($n)) ?></span>
                             </label>
                         <?php endforeach; ?>
                     </div>

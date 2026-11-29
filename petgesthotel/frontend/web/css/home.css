@@ -1,0 +1,254 @@
+/* ==========================================================================
+   Página inicial do cliente (site/home.php)
+   Base: área de cliente (perfil.css). O diário e os cartões de reserva vêm de booking.css.
+   ========================================================================== */
+
+/* ---------- Faixa: saudação + nova reserva ---------- */
+.pg-home__band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 32px 64px;
+}
+@media (min-width: 1100px) {
+    .pg-home__band { grid-template-columns: minmax(0, 1fr) 420px; }
+}
+.pg-home .pg-acct__title { font-size: clamp(36px, 5.2vw, 64px); }
+
+.pg-home__quick {
+    display: grid;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 18px;
+    background: var(--pg-white);
+    color: var(--pg-navy);
+    box-shadow: 0 18px 40px rgba(5, 20, 34, .35);
+}
+.pg-home__quick-title { margin: 0; font: 700 20px/1.2 var(--pg-font-display); color: var(--pg-navy); }
+.pg-home__quick-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.pg-home__quick .pg-field { flex: 1 1 150px; }
+
+/* ---------- Secções ---------- */
+.pg-home__main { display: grid; gap: 48px; }
+.pg-home__section { min-width: 0; }
+.pg-home__section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-bottom: 16px;
+}
+.pg-home__section-head .pg-home__heading { margin: 0; }
+.pg-home__heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px;
+    font: 700 24px/1.2 var(--pg-font-display);
+    color: var(--pg-navy);
+}
+.pg-home__sub { margin: 0; color: var(--pg-ink-2); }
+.pg-home__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--pg-teal-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+.pg-home__more:hover { color: var(--pg-navy); text-decoration: underline; }
+.pg-home__empty { margin: 0; color: var(--pg-ink-2); line-height: 1.6; }
+
+/* ---------- Primeiros passos ---------- */
+.pg-home__steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pg-home__step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding: 16px 20px;
+    border: 1px solid var(--pg-line);
+    border-radius: var(--pg-radius);
+    background: var(--pg-white);
+}
+.pg-home__step > div { flex: 1 1 220px; }
+.pg-home__step strong { display: block; font-size: 17px; color: var(--pg-navy); }
+.pg-home__step p { margin: 2px 0 0; color: var(--pg-ink-2); }
+.pg-home__step-num {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid var(--pg-line);
+    font-weight: 700;
+    color: var(--pg-ink-2);
+}
+.pg-home__step.is-done { background: transparent; }
+.pg-home__step.is-done strong { color: var(--pg-ink-2); }
+.pg-home__step.is-done .pg-home__step-num { background: var(--pg-teal); border-color: var(--pg-teal); color: var(--pg-white); }
+.pg-home__step.is-next { border-color: var(--pg-teal); box-shadow: inset 3px 0 0 var(--pg-teal); }
+.pg-home__step.is-next .pg-home__step-num { border-color: var(--pg-orange); background: var(--pg-orange); color: var(--pg-navy); }
+.pg-home__step-btn { flex: none; }
+
+/* ---------- Estadia a decorrer ---------- */
+/* cão e/ou gato a abanar a cauda (site/_hospedes.php) */
+.pg-guests { display: inline-flex; align-items: flex-end; gap: 4px; color: #2E9E5B; }
+.pg-guest { display: block; overflow: visible; }
+.pg-guest__tail {
+    transform-box: view-box;
+    animation: pg-guest-wag 1.6s ease-in-out var(--d, 0s) infinite;
+}
+.pg-guest--cao .pg-guest__tail { transform-origin: 11px 15.5px; animation-duration: .9s; }
+.pg-guest--gato .pg-guest__tail { transform-origin: 15px 36.5px; animation-name: pg-guest-swish; animation-duration: 2.4s; }
+/* o cão abana depressa, de um lado para o outro */
+@keyframes pg-guest-wag {
+    0%, 100% { transform: rotate(-14deg); }
+    50% { transform: rotate(16deg); }
+}
+/* o gato mexe a cauda devagar, e às vezes para */
+@keyframes pg-guest-swish {
+    0%, 60%, 100% { transform: rotate(0deg); }
+    20% { transform: rotate(-9deg); }
+    40% { transform: rotate(5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pg-guest__tail { animation: none; }
+}
+
+.pg-home__live {
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--pg-line);
+    border-radius: var(--pg-radius-lg);
+    background: var(--pg-white);
+}
+.pg-home__live .pg-diary__pet { border: 0; padding: 0 0 20px; border-bottom: 1px solid var(--pg-line); border-radius: 0; }
+.pg-home__live-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px 40px;
+}
+@media (min-width: 1200px) {
+    .pg-home__live-grid { grid-template-columns: minmax(0, 1fr) 260px; }
+}
+
+/* o diário ocupa a altura do painel ao lado: com poucos registos, a linha do tempo fica centrada no espaço livre */
+.pg-home__live .pg-diary { display: flex; flex-direction: column; }
+.pg-home__live .pg-diary__timeline,
+.pg-home__live .pg-diary__empty { margin-block: auto; }
+
+/* painel da estadia: quem acompanha, mensagem, datas e links */
+.pg-home__stay {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-self: start;
+    padding: 20px;
+    border-radius: var(--pg-radius);
+    background: var(--pg-teal-soft);
+}
+.pg-home__resp { display: flex; align-items: center; gap: 12px; }
+.pg-home__resp small { display: block; color: var(--pg-ink-2); font-size: 13px; }
+.pg-home__resp strong { display: block; color: var(--pg-navy); line-height: 1.25; }
+.pg-home__resp-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--pg-navy);
+    color: var(--pg-white);
+    font-weight: 700;
+}
+.pg-home__resp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pg-home__chat { width: 100%; }
+.pg-home__stay-hint { margin: -6px 0 0; color: var(--pg-ink-2); font-size: 14px; }
+.pg-home__stay-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 0;
+    padding-top: 14px;
+    border-top: 1px solid rgba(15, 47, 71, .12);
+}
+.pg-home__stay-facts dt { color: var(--pg-ink-2); font-size: 13px; font-weight: 400; }
+.pg-home__stay-facts dd { margin: 2px 0 0; font-weight: 700; color: var(--pg-navy); }
+.pg-home__stay-links {
+    display: grid;
+    gap: 2px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(15, 47, 71, .12);
+}
+.pg-home__stay-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    color: var(--pg-teal-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+.pg-home__stay-links a:hover { color: var(--pg-navy); }
+/* em ecrãs médios o painel fica por baixo, em linha */
+@media (min-width: 640px) and (max-width: 1199.98px) {
+    .pg-home__stay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+    .pg-home__stay-hint { margin: 0; }
+    .pg-home__stay-facts, .pg-home__stay-links { padding-top: 0; border-top: 0; }
+}
+
+/* ---------- Novidades + animais ---------- */
+.pg-home__notifs { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--pg-line); }
+.pg-home__notif { border-bottom: 1px solid var(--pg-line); }
+.pg-home__notif a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+    padding: 14px 4px 14px 16px;
+    color: var(--pg-navy);
+    text-decoration: none;
+}
+.pg-home__notif a:hover { background: var(--pg-teal-soft); }
+.pg-home__notif strong { font-weight: 600; }
+.pg-home__notif.is-unread strong { font-weight: 700; }
+.pg-home__notif.is-unread a { box-shadow: inset 3px 0 0 var(--pg-orange); }
+.pg-home__notif-text { grid-column: 1; color: var(--pg-ink-2); font-size: 15px; overflow-wrap: anywhere; }
+.pg-home__notif time { grid-column: 2; grid-row: 1; color: var(--pg-ink-2); font-size: 14px; white-space: nowrap; }
+
+.pg-home__pets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.pg-home__pets li { width: 104px; }
+.pg-home__pets a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 4px 8px;
+    border-radius: var(--pg-radius);
+    color: var(--pg-navy);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.pg-home__pets a:hover { background: var(--pg-teal-soft); }
+.pg-home__pet-plus {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    margin-top: 18px;
+    border: 2px dashed var(--pg-line);
+    border-radius: 50%;
+    color: var(--pg-teal-text);
+}
+.pg-home__pet-add { color: var(--pg-teal-text) !important; }
