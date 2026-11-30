@@ -6,6 +6,7 @@ namespace backend\controllers;
 
 use common\models\Booking;
 use common\models\Conversa;
+use common\models\Fatura;
 use common\models\Historico;
 use Yii;
 use yii\data\ActiveDataProvider;
@@ -43,6 +44,7 @@ class BookingController extends Controller
                     ['allow' => true, 'actions' => ['rejeitar'], 'roles' => ['rejectBooking']],
                     ['allow' => true, 'actions' => ['checkin'], 'roles' => ['checkIn']],
                     ['allow' => true, 'actions' => ['checkout'], 'roles' => ['checkOut']],
+                    ['allow' => true, 'actions' => ['pagar'], 'roles' => ['createInvoice']],
                     ['allow' => true, 'actions' => ['atividade'], 'roles' => ['createHistorico']],
                     ['allow' => true, 'actions' => ['apagar-atividade'], 'roles' => ['deleteHistorico']],
                 ],
@@ -54,6 +56,7 @@ class BookingController extends Controller
                     'rejeitar' => ['POST'],
                     'checkin' => ['POST'],
                     'checkout' => ['POST'],
+                    'pagar' => ['POST'],
                     'atividade' => ['POST'],
                     'apagar-atividade' => ['POST'],
                 ],
@@ -89,6 +92,8 @@ class BookingController extends Controller
     public function actionView(int $id)
     {
         $booking = $this->findBooking($id);
+        // o cliente pode ter pago online sem voltar ao site: confirma-se no Stripe
+        \common\components\Stripe::sincronizar($booking);
         $podeEscolher = Yii::$app->user->can('assignChat');
 
         return $this->render('view', [
@@ -144,6 +149,28 @@ class BookingController extends Controller
         $booking->checkOut()
             ? Yii::$app->session->setFlash('success', 'Check-out feito. A estadia terminou e a conversa ficou só para leitura.')
             : Yii::$app->session->setFlash('error', $booking->getFirstError('status'));
+        return $this->redirect(['view', 'id' => $booking->id]);
+    }
+
+    /**
+     * Regista o pagamento da reserva no hotel (terminal, MB WAY, numerário...) e emite a fatura-recibo.
+     * O cliente é avisado e passa a ver a fatura no site.
+     */
+    public function actionPagar(int $id): Response
+    {
+        $booking = $this->findBooking($id);
+        $metodo = (string) Yii::$app->request->post('metodo', '');
+        if (!isset(Fatura::metodos()[$metodo])) {
+            Yii::$app->session->setFlash('error', 'Escolha como o cliente pagou.');
+            return $this->redirect(['view', 'id' => $booking->id]);
+        }
+
+        $r = Fatura::emitir($booking, $metodo, (int) Yii::$app->user->id);
+        if ($r instanceof Fatura) {
+            Yii::$app->session->setFlash('success', 'Pagamento registado. Fatura ' . $r->numeroCompleto . ' emitida; o cliente já a pode ver.');
+        } else {
+            Yii::$app->session->setFlash('error', $r);
+        }
         return $this->redirect(['view', 'id' => $booking->id]);
     }
 
@@ -217,7 +244,7 @@ class BookingController extends Controller
     private function findBooking(int $id): Booking
     {
         $booking = Booking::find()
-            ->with(['user.userProfile', 'bookingAnimalQuartos.animal', 'bookingAnimalQuartos.quarto', 'bookingAnimalQuartos.servicos', 'conversa.colaborador.userProfile'])
+            ->with(['user.userProfile', 'bookingAnimalQuartos.animal', 'bookingAnimalQuartos.quarto', 'bookingAnimalQuartos.servicos', 'conversa.colaborador.userProfile', 'fatura'])
             ->where(['id' => $id])
             ->one();
         if ($booking === null) {

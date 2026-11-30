@@ -9,6 +9,9 @@ use common\models\Animal;
 use common\models\ServicosExtras;
 use common\models\BookingAnimalQuarto;
 use common\models\BookingAnimalServico;
+use common\models\Fatura;
+use common\components\Stripe;
+use yii\helpers\Url;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -39,12 +42,14 @@ class BookingController extends Controller
                         ['allow' => true, 'actions' => ['update'], 'roles' => ['editOwnBooking']],
                         ['allow' => true, 'actions' => ['cancelar'], 'roles' => ['cancelOwnBooking']],
                         ['allow' => true, 'actions' => ['index', 'view'], 'roles' => ['viewOwnBooking']],
+                        ['allow' => true, 'actions' => ['pagar', 'pagamento'], 'roles' => ['payBooking']],
                     ],
                 ],
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [
                         'cancelar' => ['POST'],
+                        'pagar' => ['POST'],
                     ],
                 ],
             ]
@@ -84,8 +89,13 @@ class BookingController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+        // pagou online mas fechou o separador antes de voltar ao site: confirma-se agora
+        if (Stripe::sincronizar($model) instanceof Fatura) {
+            Yii::$app->session->setFlash('success', 'Pagamento confirmado. A fatura já está disponível.');
+        }
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
         ]);
     }
 
@@ -191,6 +201,65 @@ class BookingController extends Controller
             Yii::$app->session->setFlash('success', 'Reserva cancelada.');
         } else {
             Yii::$app->session->setFlash('error', $model->getFirstError('status'));
+        }
+        return $this->redirect(['view', 'id' => $model->id]);
+    }
+
+    /**
+     * Pagamento online: leva o cliente para a página de pagamento do Stripe (ver common\components\Stripe).
+     */
+    public function actionPagar($id)
+    {
+        $model = $this->findModel($id);
+        // já tinha pago numa sessão anterior?
+        $r = Stripe::sincronizar($model);
+        if ($r !== null || !$model->podeSerPaga()) {
+            return $this->resultadoPagamento($model, $r);
+        }
+        if (!Stripe::configurado()) {
+            Yii::$app->session->setFlash('error', 'O pagamento online não está disponível. Pode pagar no hotel.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        // o Stripe troca {CHECKOUT_SESSION_ID} pelo id da sessão (por isso não pode ir codificado no URL)
+        $sucesso = Url::to(['pagamento', 'id' => $model->id], true);
+        $sucesso .= (str_contains($sucesso, '?') ? '&' : '?') . 'session_id={CHECKOUT_SESSION_ID}';
+        $cancelar = Url::to(['view', 'id' => $model->id], true);
+        try {
+            return $this->redirect(Stripe::urlPagamento($model, $sucesso, $cancelar));
+        } catch (\RuntimeException $e) {
+            Yii::error($e->getMessage(), __METHOD__);
+            Yii::$app->session->setFlash('error', 'Não foi possível abrir o pagamento online. Tente de novo daqui a pouco ou pague no hotel.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+    }
+
+    /**
+     * Regresso do Stripe depois de pagar. Não se confia neste pedido: pergunta-se ao Stripe se a sessão
+     * guardada na reserva foi paga (o session_id do URL só confirma que é a mesma sessão).
+     */
+    public function actionPagamento($id, $session_id = null)
+    {
+        $model = $this->findModel($id);
+        if ($model->fatura === null && $session_id !== null && $session_id !== $model->stripe_session_id) {
+            Yii::$app->session->setFlash('error', 'Não encontrámos este pagamento. Se foi cobrado, contacte o hotel.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+        return $this->resultadoPagamento($model, Stripe::sincronizar($model));
+    }
+
+    /** Mensagem e destino depois de tentar confirmar um pagamento online. */
+    private function resultadoPagamento(Booking $model, Fatura|string|null $r)
+    {
+        if ($r instanceof Fatura || $model->fatura !== null) {
+            $f = $r instanceof Fatura ? $r : $model->fatura;
+            Yii::$app->session->setFlash('success', 'Pagamento recebido. Obrigado! A fatura ' . $f->numeroCompleto . ' já está disponível.');
+        } elseif (is_string($r)) {
+            Yii::$app->session->setFlash('error', $r);
+        } elseif (!$model->podeSerPaga()) {
+            Yii::$app->session->setFlash('error', 'Esta reserva não pode ser paga agora.');
+        } else {
+            Yii::$app->session->setFlash('info', 'O pagamento ainda não foi concluído.');
         }
         return $this->redirect(['view', 'id' => $model->id]);
     }
