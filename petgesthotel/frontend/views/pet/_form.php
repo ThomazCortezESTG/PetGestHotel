@@ -88,9 +88,10 @@ $fotoUrl = $ficheiros->removerFoto ? null : $model->fotoUrl;
         <div class="pg-acct__group-head"><h2 id="h-raca">Raça</h2><p>Ajuda a escolher o alojamento e os cuidados certos.</p></div>
         <div class="pg-acct__fields">
             <?= $form->field($model, 'id_raca_principal')
-                ->dropDownList($racas, ['prompt' => 'Escolha a raça', 'required' => true, 'data-medal-in' => 'especie']) ?>
+                ->dropDownList($racas, ['prompt' => 'Escolha a raça', 'required' => true, 'data-medal-in' => 'especie', 'data-raca-principal' => true]) ?>
+            <?php // pet.js só deixa ver as raças da mesma espécie que a principal ?>
             <?= $form->field($model, 'id_raca_secundaria')
-                ->dropDownList($racas, ['prompt' => 'Sem raça secundária'])
+                ->dropDownList($racas, ['prompt' => 'Sem raça secundária', 'data-raca-secundaria' => true])
                 ->label('Raça secundária' . $opcional)
                 ->hint('Só para cruzamentos.') ?>
         </div>
