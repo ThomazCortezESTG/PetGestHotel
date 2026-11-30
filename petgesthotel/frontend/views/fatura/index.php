@@ -45,7 +45,7 @@ $n = count($faturas);
                     </div>
                     <div>
                         <h2 id="ft-empty">Ainda não tem faturas</h2>
-                        <p>Depois de o hotel confirmar uma reserva, o pagamento faz-se no hotel e a fatura fica disponível aqui.</p>
+                        <p>Depois de o hotel confirmar uma reserva, pode pagar online ou no hotel. A fatura fica disponível aqui.</p>
                         <a class="pg-btn pg-btn--primary" href="<?= Url::to(['/booking/index']) ?>">Ver as minhas reservas</a>
                     </div>
                 </section>

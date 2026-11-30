@@ -53,6 +53,8 @@ class Fatura extends ActiveRecord
     public const METODO_MULTIBANCO = 'multibanco';
     public const METODO_MBWAY = 'mbway';
     public const METODO_TRANSFERENCIA = 'transferencia';
+    // pagamento online pelo cliente (common\components\Stripe); não aparece na lista do back-office
+    public const METODO_STRIPE = 'stripe';
 
     public static function tableName(): string
     {
@@ -72,6 +74,10 @@ class Fatura extends ActiveRecord
 
     public function getMetodoLabel(): string
     {
+        if ($this->metodo_pagamento === self::METODO_STRIPE) {
+            // o Checkout pode oferecer cartão, MB WAY, etc. (definido no painel do Stripe)
+            return 'Pagamento online (Stripe)';
+        }
         return self::metodos()[$this->metodo_pagamento] ?? (string) $this->metodo_pagamento;
     }
 
@@ -234,7 +240,7 @@ class Fatura extends ActiveRecord
             [['serie', 'ano', 'numero', 'id_booking', 'id_user', 'data_emissao', 'cliente_nome', 'subtotal', 'taxa_iva', 'valor_iva', 'total', 'metodo_pagamento'], 'required'],
             [['ano', 'numero', 'id_booking', 'id_user', 'emitida_por'], 'integer'],
             [['subtotal', 'taxa_iva', 'valor_iva', 'total'], 'number'],
-            [['metodo_pagamento'], 'in', 'range' => array_merge(array_keys(self::metodos()), ['stripe'])],
+            [['metodo_pagamento'], 'in', 'range' => array_merge(array_keys(self::metodos()), [self::METODO_STRIPE])],
             [['cliente_nome', 'cliente_email', 'cliente_morada', 'referencia_pagamento'], 'string', 'max' => 255],
             [['cliente_nif'], 'string', 'max' => 20],
             [['id_booking'], 'unique', 'message' => 'Esta reserva já foi paga.'],

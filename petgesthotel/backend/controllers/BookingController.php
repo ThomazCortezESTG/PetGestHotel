@@ -92,6 +92,8 @@ class BookingController extends Controller
     public function actionView(int $id)
     {
         $booking = $this->findBooking($id);
+        // o cliente pode ter pago online sem voltar ao site: confirma-se no Stripe
+        \common\components\Stripe::sincronizar($booking);
         $podeEscolher = Yii::$app->user->can('assignChat');
 
         return $this->render('view', [

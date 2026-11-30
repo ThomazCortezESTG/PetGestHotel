@@ -24,6 +24,7 @@ use Yii;
  * @property string|null $status
  * @property string|null $motivo_rejeicao preenchido pelo hotel ao rejeitar
  * @property int $id_user
+ * @property string|null $stripe_session_id última sessão de pagamento online (ver common\components\Stripe)
  *
  * @property BookingAnimalQuarto[] $bookingAnimalQuartos
  * @property User $user
