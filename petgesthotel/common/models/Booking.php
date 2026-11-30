@@ -24,11 +24,13 @@ use Yii;
  * @property string|null $status
  * @property string|null $motivo_rejeicao preenchido pelo hotel ao rejeitar
  * @property int $id_user
+ * @property string|null $stripe_session_id última sessão de pagamento online (ver common\components\Stripe)
  *
  * @property BookingAnimalQuarto[] $bookingAnimalQuartos
  * @property User $user
  * @property Animal[] $animais
  * @property Conversa|null $conversa
+ * @property Fatura|null $fatura
  * @property-read int $noites
  */
 class Booking extends \yii\db\ActiveRecord
@@ -294,10 +296,33 @@ class Booking extends \yii\db\ActiveRecord
         return $this->status === self::STATUS_PENDENTE;
     }
 
-    /** O cliente pode cancelar até ao check-in. */
+    /**
+     * O cliente pode cancelar até ao check-in, se ainda não pagou
+     * (depois de paga, o cancelamento e o reembolso tratam-se com o hotel).
+     */
     public function podeSerCanceladaPeloCliente(): bool
     {
-        return in_array($this->status, [self::STATUS_PENDENTE, self::STATUS_CONFIRMADA], true);
+        return in_array($this->status, [self::STATUS_PENDENTE, self::STATUS_CONFIRMADA], true)
+            && $this->fatura === null;
+    }
+
+    // ===================================================================== pagamento e fatura
+
+    /**
+     * Fatura-recibo da reserva (existe a partir do pagamento).
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getFatura()
+    {
+        return $this->hasOne(Fatura::class, ['id_booking' => 'id']);
+    }
+
+    /** Paga-se depois de o hotel aceitar (até ao fim da estadia) e só uma vez. */
+    public function podeSerPaga(): bool
+    {
+        return in_array($this->status, [self::STATUS_CONFIRMADA, self::STATUS_EM_CURSO, self::STATUS_CONCLUIDA], true)
+            && $this->fatura === null;
     }
 
     /**
@@ -305,6 +330,10 @@ class Booking extends \yii\db\ActiveRecord
      */
     public function cancelar(): bool
     {
+        if ($this->fatura !== null) {
+            $this->addError('status', 'Esta reserva já está paga. Para a cancelar, fale com o hotel.');
+            return false;
+        }
         if (!$this->podeSerCanceladaPeloCliente()) {
             $this->addError('status', 'Uma reserva ' . mb_strtolower($this->getStatusLabel()) . ' já não pode ser cancelada.');
             return false;
