@@ -47,6 +47,12 @@ use yii\helpers\Url;
                                     'url' => ['/animal/index'],
                                     'visible' => Yii::$app->user->can('admin') || Yii::$app->user->can('colaborador'),
                             ],
+                            [
+                                    'label' => 'Serviços Extras',
+                                    'icon' => 'concierge-bell',
+                                    'url' => ['/servicos-extras/index'],
+                                    'visible' => Yii::$app->user->can('admin'),
+                            ],
                             (function () {
                                 $pendentes = Yii::$app->user->can('viewBooking')
                                     ? (int) \common\models\Booking::find()->where(['status' => \common\models\Booking::STATUS_PENDENTE])->count()
