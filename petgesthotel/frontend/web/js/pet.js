@@ -137,6 +137,52 @@
     }
 
     /* ======================================================================
+       Raças: a secundária só mostra as raças da mesma espécie que a principal
+       (cão só cruza com cão, gato com gato). O modelo Animal valida o mesmo no servidor.
+       ====================================================================== */
+    var racaPrincipal = form.querySelector('[data-raca-principal]');
+    var racaSecundaria = form.querySelector('[data-raca-secundaria]');
+
+    if (racaPrincipal && racaSecundaria) {
+        var semRaca = racaSecundaria.querySelector('option[value=""]');
+        var semRacaTexto = semRaca ? semRaca.textContent : '';
+        // guarda todos os grupos (Cão, Gato, Outros) para os poder repor
+        var gruposRaca = Array.prototype.map.call(racaSecundaria.querySelectorAll('optgroup'), function (g) {
+            return g.cloneNode(true);
+        });
+
+        var filtrarRacaSecundaria = function () {
+            var opt = racaPrincipal.options[racaPrincipal.selectedIndex];
+            var grupo = opt && opt.parentNode.tagName === 'OPTGROUP' ? opt.parentNode.label : '';
+            var atual = racaSecundaria.value;
+
+            racaSecundaria.querySelectorAll('optgroup').forEach(function (g) { g.remove(); });
+            gruposRaca.forEach(function (g) {
+                if (g.label !== grupo) {
+                    return;
+                }
+                var copia = g.cloneNode(true);
+                // a secundária não pode ser igual à principal
+                var igual = copia.querySelector('option[value="' + racaPrincipal.value + '"]');
+                if (igual) {
+                    igual.remove();
+                }
+                racaSecundaria.appendChild(copia);
+            });
+
+            // mantém a escolha se ainda existir; se era de outra espécie, volta a "Sem raça secundária"
+            var mantem = Array.prototype.some.call(racaSecundaria.options, function (o) { return o.value === atual; });
+            racaSecundaria.value = mantem ? atual : '';
+            if (semRaca) {
+                semRaca.textContent = grupo ? semRacaTexto : 'Escolha primeiro a raça principal';
+            }
+        };
+
+        filtrarRacaSecundaria(); // antes de a barra de guardar registar o estado inicial do formulário
+        racaPrincipal.addEventListener('change', filtrarRacaSecundaria);
+    }
+
+    /* ======================================================================
        Fotografia
        ====================================================================== */
     var fotoInput = form.querySelector('[data-foto-input]');
