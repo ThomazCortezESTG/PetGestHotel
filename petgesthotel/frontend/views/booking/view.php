@@ -171,6 +171,14 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                         <?php endforeach; ?>
                     </ul>
                     <p class="pg-bk-bill__total"><span>Total</span><strong><?= $euro($model->preco ?? 0) ?></strong></p>
+                    <?php if ($model->fatura !== null): ?>
+                        <p class="pg-bk-bill__paid">
+                            <span>Pago em <?= $fmt->asDate($model->fatura->data_emissao, 'd MMM yyyy') ?> · <?= Html::encode($model->fatura->getMetodoLabel()) ?></span>
+                            <a href="<?= Url::to(['/fatura/view', 'id' => $model->fatura->id]) ?>" target="_blank" rel="noopener">Fatura <?= Html::encode($model->fatura->numeroCompleto) ?></a>
+                        </p>
+                    <?php elseif ($model->podeSerPaga()): ?>
+                        <p class="pg-bk-bill__due">Por pagar. Paga no hotel (cartão, MB WAY ou numerário) e a fatura fica disponível em Faturas.</p>
+                    <?php endif; ?>
                 </div>
             </div>
 

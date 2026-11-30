@@ -71,6 +71,13 @@ use yii\helpers\Url;
                                     'visible' => Yii::$app->user->can('colaborador'),
                                 ];
                             })(),
+                            [
+                                    'label' => 'Faturas',
+                                    'icon' => 'file-invoice',
+                                    'url' => ['/fatura/index'],
+                                    'active' => Yii::$app->controller->id === 'fatura',
+                                    'visible' => Yii::$app->user->can('createInvoice'),
+                            ],
                         // Podes adicionar aqui as próximas secções do PetGestHotel (Animais, Quartos, Reservas, etc.)
 
                             ['label' => 'FERRAMENTAS DEV', 'header' => true, 'visible' => Yii::$app->user->can('admin'),],

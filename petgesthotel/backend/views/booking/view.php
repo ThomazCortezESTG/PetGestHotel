@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use common\models\Booking;
 use common\models\Conversa;
+use common\models\Fatura;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -159,6 +160,45 @@ $cores = [
                         'onsubmit' => "return confirm('Terminar a estadia? A conversa com o cliente fica só para leitura.')",
                     ]) ?>
                         <button type="submit" class="btn btn-primary btn-block">Fazer check-out</button>
+                    <?= Html::endForm() ?>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <?php // ---------------- pagamento e fatura ---------------- ?>
+        <?php if ($booking->fatura !== null): $fatura = $booking->fatura; ?>
+            <div class="card card-success card-outline">
+                <div class="card-header">
+                    <h3 class="card-title">Pagamento</h3>
+                    <div class="card-tools"><span class="badge badge-success">Paga</span></div>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1">Fatura-recibo <strong><?= Html::encode($fatura->numeroCompleto) ?></strong></p>
+                    <p class="mb-1"><?= $fmt->asCurrency((float) $fatura->total, 'EUR') ?> · <?= Html::encode($fatura->getMetodoLabel()) ?></p>
+                    <p class="text-muted small"><?= $fmt->asDatetime($fatura->data_emissao, 'dd/MM/yyyy HH:mm') ?></p>
+                    <?php if ($user->can('createInvoice')): ?>
+                        <a class="btn btn-outline-primary btn-block" href="<?= Url::to(['/fatura/view', 'id' => $fatura->id]) ?>" target="_blank" rel="noopener">
+                            <i class="fas fa-file-invoice mr-1"></i> Ver fatura
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php elseif ($booking->podeSerPaga() && $user->can('createInvoice')): ?>
+            <div class="card card-warning card-outline">
+                <div class="card-header">
+                    <h3 class="card-title">Pagamento</h3>
+                    <div class="card-tools"><span class="badge badge-warning">Por pagar</span></div>
+                </div>
+                <div class="card-body">
+                    <?= Html::beginForm(['pagar', 'id' => $booking->id], 'post', [
+                        'onsubmit' => "return confirm('Registar o pagamento de " . $fmt->asCurrency((float) $booking->preco, 'EUR') . " e emitir a fatura? A fatura não pode ser alterada depois.')",
+                    ]) ?>
+                        <p class="mb-2">Total a pagar: <strong><?= $fmt->asCurrency((float) $booking->preco, 'EUR') ?></strong></p>
+                        <div class="form-group">
+                            <label for="pagar-metodo">Como pagou o cliente?</label>
+                            <?= Html::dropDownList('metodo', null, Fatura::metodos(), ['id' => 'pagar-metodo', 'class' => 'form-control', 'prompt' => 'Escolher…', 'required' => true]) ?>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-block">Registar pagamento e emitir fatura</button>
                     <?= Html::endForm() ?>
                 </div>
             </div>

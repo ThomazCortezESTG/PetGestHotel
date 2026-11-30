@@ -95,6 +95,29 @@ class Notificacao extends ActiveRecord
         return $n;
     }
 
+    /**
+     * Avisa o cliente de que o pagamento foi registado e a fatura está disponível.
+     * Usa o tipo "reserva" (leva à reserva), para a app já a saber abrir.
+     */
+    public static function pagamentoRecebido(Fatura $fatura): self
+    {
+        $n = new self([
+            'id_user' => $fatura->id_user,
+            'tipo' => self::TIPO_RESERVA,
+            'ref_id' => $fatura->id_booking,
+            'titulo' => 'Pagamento recebido',
+            'texto' => 'Recebemos ' . \Yii::$app->formatter->asCurrency((float) $fatura->total, 'EUR')
+                . '. A fatura ' . $fatura->numeroCompleto . ' já está disponível em Faturas.',
+            'quantidade' => 1,
+            'lida' => false,
+            'created_at' => time(),
+            'updated_at' => time(),
+        ]);
+        $n->save(false);
+        Mqtt::publicar(self::topico((int) $fatura->id_user), ['tipo' => 'notificacao', 'notificacao' => $n->id]);
+        return $n;
+    }
+
     public static function topico(int $idUser): string
     {
         return Mqtt::prefixo() . '/utilizador/' . $idUser;
