@@ -13,6 +13,8 @@ class UserSearch extends User
 {
     public $nome;
     public $n_contribuinte;
+    public $role;
+
     /**
      * {@inheritdoc}
      */
@@ -20,7 +22,7 @@ class UserSearch extends User
     {
         return [
             [['id', 'status', 'created_at', 'updated_at'], 'integer'],
-            [['username', 'auth_key', 'password_hash', 'password_reset_token', 'email', 'verification_token', 'nome', 'n_contribuinte'], 'safe'],
+            [['username', 'auth_key', 'password_hash', 'password_reset_token', 'email', 'verification_token', 'nome', 'n_contribuinte', 'role'], 'safe'],
         ];
     }
 
@@ -43,10 +45,13 @@ class UserSearch extends User
      */
     public function search($params, $formName = null)
     {
+        $userTable = User::tableName();
+
         $query = User::find();
-        $query->andWhere(['!=', 'status', 0]);
-        $query->orderBy('id DESC');
+        $query->andWhere(['!=', $userTable . '.status', 0]);
+        $query->orderBy([$userTable . '.id' => SORT_DESC]);
         $query->joinWith(['userProfile']);
+        $query->leftJoin('auth_assignment', 'auth_assignment.user_id = ' . $userTable . '.id');
 
         // add conditions that should always apply here
 
@@ -64,21 +69,24 @@ class UserSearch extends User
 
         // grid filtering conditions
         $query->andFilterWhere([
-            'id' => $this->id,
-            'status' => $this->status,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            $userTable . '.id' => $this->id,
+            $userTable . '.status' => $this->status,
+            $userTable . '.created_at' => $this->created_at,
+            $userTable . '.updated_at' => $this->updated_at,
         ]);
 
-        $query->andFilterWhere(['like', 'username', $this->username])
-            ->andFilterWhere(['like', 'auth_key', $this->auth_key])
-            ->andFilterWhere(['like', 'password_hash', $this->password_hash])
-            ->andFilterWhere(['like', 'password_reset_token', $this->password_reset_token])
-            ->andFilterWhere(['like', 'email', $this->email])
-            ->andFilterWhere(['like', 'verification_token', $this->verification_token])
+        $query->andFilterWhere(['like', $userTable . '.username', $this->username])
+            ->andFilterWhere(['like', $userTable . '.auth_key', $this->auth_key])
+            ->andFilterWhere(['like', $userTable . '.password_hash', $this->password_hash])
+            ->andFilterWhere(['like', $userTable . '.password_reset_token', $this->password_reset_token])
+            ->andFilterWhere(['like', $userTable . '.email', $this->email])
+            ->andFilterWhere(['like', $userTable . '.verification_token', $this->verification_token])
             ->andFilterWhere(['like', 'user_profile.nome', $this->nome])
-            ->andFilterWhere(['like', 'user_profile.n_contribuinte', $this->n_contribuinte]);
+            ->andFilterWhere(['like', 'user_profile.n_contribuinte', $this->n_contribuinte])
+            ->andFilterWhere(['auth_assignment.item_name' => $this->role]);
 
         return $dataProvider;
     }
 }
+
+
