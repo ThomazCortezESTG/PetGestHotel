@@ -55,5 +55,19 @@ $funcao = $isAdmin ? 'Administrador(a)' : 'Colaborador(a)';
                     'theme' => 'warning',
             ]) ?>
         </div>
+        <div class="col-lg-8 col-12 mt-6 mt-lg-0">
+            <div class="card card-warning card-outline h-100 mb-0">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-star text-warning mr-1"></i> Críticas e Avaliações
+                    </h3>
+                </div>
+                <div class="card-body d-flex flex-column justify-content-center align-items-center text-center text-muted py-4">
+                    <i class="far fa-comment-dots fa-2x mb-2"></i>
+                    <p class="mb-1">Ainda não existem críticas ou avaliações registadas.</p>
+                    <small>As avaliações submetidas pelos clientes do PetGestHotel aparecerão aqui.</small>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
