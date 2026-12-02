@@ -17,8 +17,6 @@ use Yii;
  */
 class ServicosExtras extends \yii\db\ActiveRecord
 {
-
-
     /**
      * {@inheritdoc}
      */

@@ -148,6 +148,7 @@ class RbacController extends Controller
         $auth->addChild($colaborador, $createHistorico);
         $auth->addChild($colaborador, $editHistorico);
         $auth->addChild($colaborador, $deleteHistorico);
+        $auth->addChild($colaborador, $manageServicoExtra);
 
         $admin = $auth->createRole('admin');
         $auth->add($admin);
@@ -157,7 +158,6 @@ class RbacController extends Controller
         $auth->addChild($admin, $disableAccount);
         $auth->addChild($admin, $enableAccount);
         $auth->addChild($admin, $manageQuarto);
-        $auth->addChild($admin, $manageServicoExtra);
         $auth->addChild($admin, $viewReports);
         $auth->addChild($admin, $assignChat);
 
