@@ -51,7 +51,7 @@ use yii\helpers\Url;
                                     'label' => 'Serviços Extras',
                                     'icon' => 'concierge-bell',
                                     'url' => ['/servicos-extras/index'],
-                                    'visible' => Yii::$app->user->can('addExtraService'),
+                                    'visible' => Yii::$app->user->can('manageServicoExtra'),
                             ],
                             (function () {
                                 $pendentes = Yii::$app->user->can('viewBooking')
