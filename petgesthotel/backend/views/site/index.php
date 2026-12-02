@@ -12,6 +12,12 @@ $this->registerCss('
     }
     .content-wrapper {
         flex: 1;
+    ');
+$this->title = 'Dashboard';
+//CSS
+$this->registerCss('
+    .content-header { display: none; }
+    .content-wrapper {
         display: flex;
         flex-direction: column;
     }
