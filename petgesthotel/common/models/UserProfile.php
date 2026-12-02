@@ -105,7 +105,7 @@ class UserProfile extends \yii\db\ActiveRecord
             [['user_id'], 'exist', 'skipOnError' => true, 'targetClass' => User::class, 'targetAttribute' => ['user_id' => 'id']],
 
             // Perfil preenchido pelo próprio cliente no frontend (RF-FO-10 / RF-FO-11)
-            [['nome', 'telefone'], 'required', 'on' => self::SCENARIO_CLIENTE, 'message' => 'Preencha o campo «{attribute}».'],
+            [['nome', 'telefone'], 'required', 'message' => 'Preencha o campo «{attribute}».'],
             ['nome', 'string', 'min' => 3, 'on' => self::SCENARIO_CLIENTE],
             ['telefone', 'match', 'pattern' => '/^[239]\d{8}$/', 'on' => self::SCENARIO_CLIENTE, 'message' => 'Indique um número português com 9 algarismos.'],
             ['n_contribuinte', 'match', 'pattern' => '/^\d{9}$/', 'on' => self::SCENARIO_CLIENTE, 'message' => 'O NIF tem 9 algarismos.'],
