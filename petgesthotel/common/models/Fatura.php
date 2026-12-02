@@ -129,7 +129,7 @@ class Fatura extends ActiveRecord
             $noites = $l->getNoites();
             $preco = round((float) ($l->quarto->preco ?? 0), 2);
             $linhas[] = [
-                'descricao' => 'Alojamento ' . $nome . ' · Quarto ' . ucfirst((string) ($l->quarto->categoria ?? ''))
+                'descricao' => 'Alojamento ' . $nome . ' · Quarto ' . (string) ($l->quarto?->getNome() ?? '')
                     . ' (' . $fmt->asDate($l->getEntrada(), 'dd/MM/yyyy') . ' a ' . $fmt->asDate($l->getSaida(), 'dd/MM/yyyy') . ')',
                 'quantidade' => $noites,
                 'preco_unitario' => $preco,

@@ -198,7 +198,7 @@ $iconChat = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke=
                     </div>
                     <?php
                     $nomes = $nomesDe($proxima);
-                    $quartos = array_unique(array_map(static fn ($l) => ucfirst((string) ($l->quarto->categoria ?? '')), $proxima->bookingAnimalQuartos));
+                    $quartos = array_unique(array_map(static fn ($l) => (string) ($l->quarto?->getNome() ?? ''), $proxima->bookingAnimalQuartos));
                     $url = Url::to(['/booking/view', 'id' => $proxima->id]);
                     ?>
                     <ul class="pg-bk__list">

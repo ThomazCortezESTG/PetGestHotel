@@ -146,7 +146,7 @@ class SiteController extends Controller
         foreach (\common\models\Quarto::find()->orderBy(['preco' => SORT_ASC])->all() as $q) {
             $quartos[] = [
                 'id' => (int) $q->id,
-                'categoria' => ucfirst((string) $q->categoria),
+                'categoria' => $q->getNome(),
                 'preco' => (float) $q->preco,
                 'livres' => $livres[(int) $q->id] ?? 0,
             ];

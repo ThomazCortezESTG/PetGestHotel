@@ -197,6 +197,46 @@
 .pg-bk-room--none { background: transparent; border-style: dashed; }
 .pg-bk-room--none:has(input:checked) { background: #EEF1F3; border-color: var(--pg-ink-2); box-shadow: none; }
 .pg-bk-room--none:has(input:checked) .pg-bk-room__price { color: var(--pg-ink-2); }
+.pg-bk-room__kind { font-size: 14px; color: var(--pg-ink-2); }
+.pg-bk-room:has(input:checked) .pg-bk-room__kind { color: var(--pg-teal-dark); }
+
+/* ---------- Como é o quarto escolhido (foto + o que inclui) ---------- */
+.pg-bk-quartos { container-type: inline-size; }
+.pg-bk-quarto { display: none; margin: 0; }
+.pg-bk-quarto.is-active {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--pg-teal-soft);
+    animation: pg-bk-quarto-in .25s ease;
+}
+.pg-bk-quarto__img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 60% 45%; }
+/* foto ao lado do texto só quando o cartão do animal tem largura para isso */
+@container (min-width: 540px) {
+    .pg-bk-quarto.is-active { grid-template-columns: minmax(200px, 2fr) minmax(0, 3fr); }
+    .pg-bk-quarto__img { aspect-ratio: 4 / 3; }
+}
+.pg-bk-quarto__img--none { display: grid; place-items: center; color: var(--pg-teal-text); background: #D6E8EA; }
+.pg-bk-quarto__body { display: grid; align-content: center; gap: 8px; padding: 16px 18px; }
+.pg-bk-quarto__name { font: 700 18px/1.2 var(--pg-font-display); color: var(--pg-navy); }
+.pg-bk-quarto__name span { font-weight: 600; color: var(--pg-teal-dark); }
+.pg-bk-quarto__text { margin: 0; color: var(--pg-ink-2); font-size: 15px; line-height: 1.5; }
+.pg-bk-quarto__list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.pg-bk-quarto__list li { position: relative; padding-left: 22px; }
+.pg-bk-quarto__list li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: .3em;
+    width: 12px;
+    height: 7px;
+    border: solid var(--pg-teal);
+    border-width: 0 0 2.5px 2.5px;
+    transform: rotate(-45deg);
+}
+@keyframes pg-bk-quarto-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pg-bk-quarto.is-active { animation: none; } }
 
 /* duas colunas só quando cada serviço tem pelo menos 280px */
 .pg-bk-services { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; min-width: 0; }
