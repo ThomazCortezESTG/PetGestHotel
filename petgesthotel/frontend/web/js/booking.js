@@ -177,5 +177,29 @@
         if (e.target.type === 'date') { atualizar(); }
         if (e.target === inicio || e.target === fim) { datasMudaram(); }
     });
+    // um só envio: um duplo clique não manda dois pedidos iguais (o servidor também o impede)
+    var enviar = form.querySelector('[type="submit"]');
+    var enviado = false;
+    function aEnviar(e) {
+        if (enviado) {
+            if (e) { e.preventDefault(); }
+            return false;
+        }
+        enviado = true;
+        if (enviar) { enviar.disabled = true; enviar.setAttribute('aria-busy', 'true'); }
+        return true;
+    }
+    if (window.jQuery) {
+        // ActiveForm: só depois de a validação no browser passar
+        window.jQuery(form).on('beforeSubmit', function () { return aEnviar(); });
+    } else {
+        form.addEventListener('submit', aEnviar);
+    }
+    // ao voltar atrás (cache do browser) o botão volta a funcionar
+    window.addEventListener('pageshow', function () {
+        enviado = false;
+        if (enviar) { enviar.disabled = false; enviar.removeAttribute('aria-busy'); }
+    });
+
     atualizar();
 }());
