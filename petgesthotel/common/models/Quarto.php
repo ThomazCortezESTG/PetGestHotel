@@ -56,6 +56,74 @@ class Quarto extends \yii\db\ActiveRecord
         ];
     }
 
+    public const TIER_STANDARD = '1';
+    public const TIER_DELUXE = '2';
+
+    /**
+     * O que o cliente vê de cada tipo de quarto ao reservar (a BD só guarda categoria, tier e preço).
+     * Fotos por espécie, em frontend/web/ (4:3, WebP). Ver foto().
+     */
+    public static function apresentacoes(): array
+    {
+        return [
+            self::TIER_STANDARD => [
+                'nome' => 'Standard',
+                'resumo' => 'Box individual',
+                'texto' => 'Um espaço só dele na sala comum, com cama, manta e água fresca, sempre perto da equipa.',
+                'inclui' => ['Box individual com cama e manta', 'Na sala comum, perto da equipa', 'Limpeza todos os dias'],
+                'fotos' => [
+                    'cao' => ['images/quartos/standard-cao.webp', 'Cão borzoi deitado numa box individual de madeira, com cama, manta e taça de água, na sala comum'],
+                    'gato' => ['images/quartos/standard-gato.webp', 'Gato malhado sentado numa box individual de madeira, com almofada, manta e arranhador, na zona dos gatos'],
+                ],
+            ],
+            self::TIER_DELUXE => [
+                'nome' => 'Deluxe',
+                'resumo' => 'Quarto privado',
+                'texto' => 'Um quarto só para ele, com cama grande, luz natural e mais sossego. Bom para estadias longas ou animais mais ansiosos.',
+                'inclui' => ['Quarto privado com janela', 'Cama grande, manta e brinquedos', 'Mais sossego, longe do movimento'],
+                'fotos' => [
+                    'cao' => ['images/servicos/alojamento.jpg', 'Cão borzoi deitado numa cama grande, num quarto com janela e plantas'],
+                    'gato' => ['images/quartos/deluxe-gato.webp', 'Gato ragdoll deitado numa cama grande ao sol, num quarto com janela, plantas e torre de arranhar'],
+                ],
+            ],
+        ];
+    }
+
+    /** Apresentação deste quarto (ver apresentacoes()); um quarto de outro tier fica só com o nome. */
+    public function getApresentacao(): array
+    {
+        return self::apresentacoes()[(string) $this->tier] ?? [
+            'nome' => ucfirst((string) $this->categoria),
+            'resumo' => null,
+            'texto' => null,
+            'inclui' => [],
+            'fotos' => [],
+        ];
+    }
+
+    /**
+     * Foto deste quarto para a espécie do animal ("Cão", "Gato" ou null): [caminho em frontend/web, alt].
+     * Se ainda não houver foto dessa espécie, usa a da outra; sem nenhuma, null.
+     */
+    public function foto(?string $especie): ?array
+    {
+        $fotos = $this->getApresentacao()['fotos'];
+        $chave = $especie === 'Gato' ? 'gato' : 'cao';
+        $ordem = array_merge(isset($fotos[$chave]) ? [$fotos[$chave]] : [], array_values(array_diff_key($fotos, [$chave => true])));
+        foreach ($ordem as $f) {
+            if (is_file(Yii::getAlias('@frontend/web/' . $f[0]))) {
+                return $f;
+            }
+        }
+        return null;
+    }
+
+    /** Nome a mostrar ("Standard", "Deluxe"), independente de como a categoria está escrita na BD. */
+    public function getNome(): string
+    {
+        return $this->getApresentacao()['nome'];
+    }
+
     /**
      * Gets query for [[BookingAnimalQuartos]].
      *
@@ -153,7 +221,7 @@ class Quarto extends \yii\db\ActiveRecord
             foreach (array_keys($noites) as $noite) {
                 $n = $ocupacao[$idQuarto][$noite];
                 if ($n > (int) $q->capacidade) {
-                    return 'Não há lugar no quarto ' . ucfirst($q->categoria) . ' na noite de '
+                    return 'Não há lugar no quarto ' . $q->getNome() . ' na noite de '
                         . rtrim(Yii::$app->formatter->asDate($noite, 'd MMM'), '.') . '.';
                 }
             }

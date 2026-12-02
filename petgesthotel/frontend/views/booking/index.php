@@ -26,7 +26,7 @@ $total = count($proximas) + count($anteriores);
 
 $cartao = function (Booking $b, int $i) use ($fmt): string {
     $nomes = array_map(static fn ($l) => $l->animal->nome, $b->bookingAnimalQuartos);
-    $quartos = array_unique(array_map(static fn ($l) => ucfirst((string) ($l->quarto->categoria ?? '')), $b->bookingAnimalQuartos));
+    $quartos = array_unique(array_map(static fn ($l) => (string) ($l->quarto?->getNome() ?? ''), $b->bookingAnimalQuartos));
     $resp = $b->conversa?->colaborador;
     $url = Url::to(['view', 'id' => $b->id]);
 

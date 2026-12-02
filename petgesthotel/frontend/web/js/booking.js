@@ -79,6 +79,7 @@
             var r = fs.querySelector('input[type="radio"]:checked');
             var vem = !!(r && r.value !== '');
             fs.classList.toggle('is-on', vem);
+            mostrarQuarto(fs, vem ? r.value : null);
 
             // datas próprias: limitadas às da reserva e, por omissão, iguais a elas
             var proprias = fs.querySelector('[data-bk-proprias]');
@@ -177,6 +178,27 @@
         if (e.target.type === 'date') { atualizar(); }
         if (e.target === inicio || e.target === fim) { datasMudaram(); }
     });
+    // como é o quarto: mostra o escolhido; ao passar o rato por outro, mostra esse enquanto lá estiver
+    function mostrarQuarto(fs, id) {
+        fs.querySelectorAll('[data-bk-quarto]').forEach(function (q) {
+            q.classList.toggle('is-active', q.getAttribute('data-bk-quarto') === id);
+        });
+    }
+    form.querySelectorAll('[data-bk-animal]').forEach(function (fs) {
+        fs.querySelectorAll('[data-bk-room]').forEach(function (label) {
+            label.addEventListener('mouseenter', function () {
+                if (fs.classList.contains('is-on')) { mostrarQuarto(fs, label.getAttribute('data-bk-room')); }
+            });
+        });
+        var grelha = fs.querySelector('.pg-bk-rooms');
+        if (grelha) {
+            grelha.addEventListener('mouseleave', function () {
+                var r = fs.querySelector('input[type="radio"]:checked');
+                mostrarQuarto(fs, r && r.value !== '' ? r.value : null);
+            });
+        }
+    });
+
     // um só envio: um duplo clique não manda dois pedidos iguais (o servidor também o impede)
     var enviar = form.querySelector('[type="submit"]');
     var enviado = false;

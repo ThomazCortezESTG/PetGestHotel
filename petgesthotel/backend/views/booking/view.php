@@ -79,7 +79,7 @@ $cores = [
                                     <?php if (trim((string) $a->observacoes) !== ''): ?><br><small class="text-danger"><?= Html::encode($a->observacoes) ?></small><?php endif; ?>
                                 </td>
                                 <td>
-                                    <?= Html::encode($baq->quarto->categoria ?? '—') ?>
+                                    <?= Html::encode($baq->quarto?->getNome() ?? '—') ?>
                                     <?php $baq->populateRelation('booking', $booking); ?>
                                     <?php if ($baq->temDatasProprias()): ?>
                                         <br><span class="badge badge-info"><?= $fmt->asDate($baq->getEntrada(), 'dd/MM') ?> – <?= $fmt->asDate($baq->getSaida(), 'dd/MM') ?> · <?= $baq->getNoites() ?> <?= $baq->getNoites() === 1 ? 'noite' : 'noites' ?></span>
