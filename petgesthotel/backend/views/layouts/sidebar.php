@@ -45,13 +45,13 @@ use yii\helpers\Url;
                                     'label' => 'Animais',
                                     'icon' => 'paw',
                                     'url' => ['/animal/index'],
-                                    'visible' => Yii::$app->user->can('admin') || Yii::$app->user->can('colaborador'),
+                                    'visible' => Yii::$app->user->can('admin') || Yii::$app->user->can('viewAnimal'),
                             ],
                             [
                                     'label' => 'Serviços Extras',
                                     'icon' => 'concierge-bell',
                                     'url' => ['/servicos-extras/index'],
-                                    'visible' => Yii::$app->user->can('admin'),
+                                    'visible' => Yii::$app->user->can('addExtraService'),
                             ],
                             (function () {
                                 $pendentes = Yii::$app->user->can('viewBooking')
