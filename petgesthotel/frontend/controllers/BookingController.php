@@ -331,6 +331,8 @@ class BookingController extends Controller
             }
 
             // o mesmo animal não pode estar em duas estadias ao mesmo tempo
+            // (trancar primeiro: com um duplo clique, o segundo pedido espera e já vê a reserva do primeiro)
+            Booking::bloquearAnimais(array_keys($datasAnimal));
             if ($conflitos = Booking::sobreposicoes($datasAnimal, $nova ? null : (int) $model->id)) {
                 throw new \DomainException(implode(' ', $conflitos));
             }
