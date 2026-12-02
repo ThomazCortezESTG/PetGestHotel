@@ -138,7 +138,7 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                             <div>
                                 <a class="pg-bk-guest__name" href="<?= Url::to(['/pet/view', 'id' => $a->id]) ?>"><?= Html::encode($a->nome) ?></a>
                                 <p class="pg-bk-guest__room">
-                                    Quarto <?= Html::encode(ucfirst((string) ($l->quarto->categoria ?? ''))) ?>
+                                    Quarto <?= Html::encode((string) ($l->quarto?->getNome() ?? '')) ?>
                                     <?php if ($l->temDatasProprias()): ?>
                                         <span class="pg-bk-guest__dates"><?= $datasAnimal($l) ?> · <?= $l->getNoites() ?> <?= $l->getNoites() === 1 ? 'noite' : 'noites' ?></span>
                                     <?php endif; ?>
@@ -159,7 +159,7 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                     <ul>
                         <?php foreach ($linhas as $l): $n = $l->getNoites(); ?>
                             <li>
-                                <span><?= Html::encode($l->animal->nome) ?> · Quarto <?= Html::encode(ucfirst((string) ($l->quarto->categoria ?? ''))) ?>
+                                <span><?= Html::encode($l->animal->nome) ?> · Quarto <?= Html::encode((string) ($l->quarto?->getNome() ?? '')) ?>
                                     <small><?= $euro($l->quarto->preco ?? 0) ?> × <?= $n ?> <?= $n === 1 ? 'noite' : 'noites' ?><?= $l->temDatasProprias() ? ' (' . $datasAnimal($l) . ')' : '' ?></small></span>
                                 <span><?= $euro(($l->quarto->preco ?? 0) * $n) ?></span>
                             </li>
