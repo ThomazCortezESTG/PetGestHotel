@@ -1,63 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sem ScrollView: a foto fica com o espaço que sobra depois do formulário.
+     Com o teclado aberto (adjustResize) é a foto que encolhe, e o formulário
+     continua sempre visível. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/pg_bg"
     android:orientation="vertical"
     tools:context=".LoginActivity">
 
-    <ImageView
-        android:id="@+id/imageView"
-        android:layout_width="match_parent"
-        android:layout_height="399dp"
-        tools:srcCompat="@tools:sample/avatars" />
+        <!-- A foto fica com o espaço que sobra (height 0dp + weight 1):
+             em telemóveis altos cresce, em baixos encolhe.
+             FrameLayout: empilha o logo por cima da foto. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="25dp" />
+            <!-- scaleType="matrix": o recorte é feito no LoginActivity
+                 (alinhado ao topo e à direita, para nunca cortar a cabeça do cão) -->
+            <ImageView
+                android:id="@+id/imageView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Cão borzoi"
+                android:scaleType="matrix"
+                android:src="@drawable/borzoi_login" />
 
-    <EditText
-        android:id="@+id/etUsername"
-        android:layout_width="367dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:ems="10"
-        android:inputType="text"
-        android:text="Name" />
+            <!-- Degradê branco no topo da foto: as cores do logo (azul-escuro e teal)
+                 não se leem diretamente sobre o verde -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:layout_gravity="top"
+                android:background="@drawable/degrade_topo" />
 
-    <Space
-        android:layout_width="match_parent"
-        android:layout_height="25dp" />
+            <ImageView
+                android:id="@+id/ivLogo"
+                android:layout_width="wrap_content"
+                android:layout_height="52dp"
+                android:layout_gravity="top|start"
+                android:layout_margin="20dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="PetGestHotel"
+                android:src="@drawable/logo_petgesthotel" />
+        </FrameLayout>
 
-    <EditText
-        android:id="@+id/etPassword"
-        android:layout_width="369dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:ems="10"
-        android:inputType="textPassword" />
+        <!-- Formulário com a altura do conteúdo: os botões ficam logo a seguir aos campos -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
 
-    <TextView
-        android:id="@+id/tvResetPassword"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="right"
-        android:text="Esqueceu a password?"
-        android:textColor="@android:color/holo_blue_dark"
-        android:padding="12dp" />
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:text="Bem-vindo de volta"
+                android:textAppearance="@style/TextAppearance.PetGest.Title" />
 
-    <Button
-        android:id="@+id/bLogin"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Entrar" />
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.PetGest.TextInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Nome de utilizador">
 
-    <Button
-        android:id="@+id/bCriarConta"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Criar conta" />
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etUsername"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="username"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
 
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.PetGest.TextInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:hint="Password"
+                app:endIconMode="password_toggle">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:autofillHints="password"
+                    android:inputType="textPassword" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                android:id="@+id/tvResetPassword"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:paddingVertical="12dp"
+                android:text="Esqueceu a password?"
+                android:textColor="@color/pg_teal_text" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/bLogin"
+                style="@style/Widget.PetGest.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="8dp"
+                android:text="Entrar" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/bCriarConta"
+                style="@style/Widget.PetGest.Button.Outline"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:text="Criar conta" />
+        </LinearLayout>
 </LinearLayout>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bricolage Grotesque: fonte dos títulos no site (variável pg-font-display do CSS).
+     Fonte variável (eixos opsz, wdth, wght); fixamos o peso 700 para títulos.
+     Licença: SIL Open Font License 1.1 (github.com/google/fonts/tree/main/ofl/bricolagegrotesque) -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <font
+        android:font="@font/bricolage_variable"
+        android:fontStyle="normal"
+        android:fontWeight="700"
+        android:fontVariationSettings="'wght' 700, 'opsz' 32"
+        app:font="@font/bricolage_variable"
+        app:fontStyle="normal"
+        app:fontWeight="700"
+        app:fontVariationSettings="'wght' 700, 'opsz' 32" />
+</font-family>
