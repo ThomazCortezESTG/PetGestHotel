@@ -1,9 +1,58 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.PetGestHotel" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+    <!-- Base application theme: cores do site (frontend/web/css/petgest.css) -->
+    <style name="Base.Theme.PetGestHotel" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/pg_teal</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/pg_orange</item>
+        <item name="colorOnSecondary">@color/pg_navy</item>
+        <item name="android:colorBackground">@color/pg_bg</item>
+        <item name="colorOnBackground">@color/pg_navy</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurface">@color/pg_navy</item>
+        <item name="colorOutline">@color/pg_line</item>
+        <!-- Figtree em toda a app, como no site -->
+        <item name="fontFamily">@font/figtree</item>
+        <item name="android:fontFamily">@font/figtree</item>
+    </style>
+
+    <!-- Títulos: Bricolage Grotesque, como os h1/h2 do site -->
+    <style name="TextAppearance.PetGest.Title" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/bricolage_grotesque</item>
+        <item name="android:fontFamily">@font/bricolage_grotesque</item>
+        <item name="android:textColor">@color/pg_navy</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.02</item>
     </style>
 
     <style name="Theme.PetGestHotel" parent="Base.Theme.PetGestHotel" />
+
+    <!-- Campos de texto: contorno e cantos de 12dp, como .form-control no site -->
+    <style name="Widget.PetGest.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeColor">@color/pg_teal</item>
+        <item name="hintTextColor">@color/pg_teal_text</item>
+        <item name="boxBackgroundColor">@color/white</item>
+    </style>
+
+    <!-- Botão principal: laranja com texto azul-escuro, como o botão principal do site -->
+    <style name="Widget.PetGest.Button.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/pg_orange</item>
+        <item name="android:textColor">@color/pg_navy</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <!-- Botão secundário: só contorno teal -->
+    <style name="Widget.PetGest.Button.Outline" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/pg_teal_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="strokeColor">@color/pg_teal</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
 </resources>
