@@ -31,11 +31,13 @@ $landing = !Yii::$app->user->isGuest && !Yii::$app->user->can('accessBackend') ?
                     <a href="<?= Url::to([$landing, '#' => 'app']) ?>">A app</a>
                     <a href="<?= Url::to(['/site/about']) ?>">Sobre nós</a>
                 </div>
+                <?php if (Yii::$app->user->isGuest): ?>
                 <div class="pg-footer__col">
                     <h2>Conta</h2>
                     <a href="<?= Url::to(['/site/login']) ?>">Entrar</a>
                     <a href="<?= Url::to(['/site/signup']) ?>">Criar conta</a>
                 </div>
+                <?php endif; ?>
                 <div class="pg-footer__col">
                     <h2>Contactos</h2>
                     <a href="mailto:<?= Html::encode($hotel['email']) ?>"><?= Html::encode($hotel['email']) ?></a>
