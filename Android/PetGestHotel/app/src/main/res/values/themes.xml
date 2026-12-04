@@ -27,8 +27,32 @@
 
     <style name="Theme.PetGestHotel" parent="Base.Theme.PetGestHotel" />
 
+    <!-- Texto de apoio por baixo do título (.pg-auth__lead no site) -->
+    <style name="TextAppearance.PetGest.Lead" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textColor">@color/pg_ink_2</item>
+    </style>
+
+    <!-- Links de texto: teal e sublinhado, como no site -->
+    <style name="Widget.PetGest.Link" parent="">
+        <item name="android:textColor">@color/pg_teal_text</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+
     <!-- Campos de texto: contorno e cantos de 12dp, como .form-control no site -->
     <style name="Widget.PetGest.TextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeColor">@color/pg_teal</item>
+        <item name="hintTextColor">@color/pg_teal_text</item>
+        <item name="boxBackgroundColor">@color/white</item>
+    </style>
+
+    <!-- Versão mais baixa dos campos (Dense), para o registo que tem 4 campos -->
+    <style name="Widget.PetGest.TextInput.Dense" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
         <item name="boxCornerRadiusTopStart">12dp</item>
         <item name="boxCornerRadiusTopEnd">12dp</item>
         <item name="boxCornerRadiusBottomStart">12dp</item>

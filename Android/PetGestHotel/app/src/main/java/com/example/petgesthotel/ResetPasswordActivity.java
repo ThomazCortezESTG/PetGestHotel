@@ -1,8 +1,7 @@
 package com.example.petgesthotel;
 
-import android.content.Intent;
+import android.graphics.Paint;
 import android.os.Bundle;
-import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -27,10 +26,15 @@ public class ResetPasswordActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-    }
 
-    public void onClickVoltar(View view) {
-        Intent intent = new Intent(this, LoginActivity.class);
-        startActivity(intent);
+        // Foto do furão: recorte à volta da cara (67% da largura, 55% da altura da imagem)
+        ImagemUtils.recortarComFoco(binding.imageView, 0.67f, 0.55f);
+
+        binding.tvVoltar.setPaintFlags(binding.tvVoltar.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+
+        // "Quero voltar ao Login": fecha este ecrã e volta ao login que está por baixo
+        binding.tvVoltar.setOnClickListener(v -> finish());
+
+        // TODO: chamar a API de recuperação de password quando estiver ligada
     }
 }
