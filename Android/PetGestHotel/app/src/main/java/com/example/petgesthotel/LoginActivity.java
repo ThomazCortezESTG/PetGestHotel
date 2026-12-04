@@ -9,7 +9,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import android.content.Intent;
-import android.view.View;
 
 import com.example.petgesthotel.databinding.ActivityLoginBinding;
 
@@ -35,10 +34,5 @@ public class LoginActivity extends AppCompatActivity {
             Intent intent = new Intent(this, ResetPasswordActivity.class);
             startActivity(intent);
         });
-    }
-
-    public void onClickLogin(View view) {
-        Intent intent = new Intent(this, MainActivity.class);
-        startActivity(intent);
     }
 }

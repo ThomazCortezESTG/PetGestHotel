@@ -213,9 +213,8 @@ class PetController extends Controller
     }
 
     /**
-     * Remove um animal.
-     * Se já esteve numa reserva faz soft delete (as reservas e faturas precisam dele),
-     * senão faz hard delete (apaga a linha, a foto e os documentos).
+     * Deletes an existing Animal model.
+     * If deletion is successful, the browser will be redirected to the 'index' page.
      * @param int $id ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
@@ -224,7 +223,18 @@ class PetController extends Controller
     {
         $model = $this->findModel($id);
 
-        $model->removerOuArquivar();
+        // Um animal com reservas não pode ser apagado: as reservas e as faturas precisam dele
+        // (consulta direta à tabela: o modelo BookingAnimalQuarto ainda não existe)
+        $temReservas = (new \yii\db\Query())
+            ->from('{{%booking_animal_quarto}}')
+            ->where(['id_animal' => $model->id])
+            ->exists();
+        if ($temReservas) {
+            \Yii::$app->session->setFlash('pet-error', $model->nome . ' já tem reservas, por isso não pode ser removido.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        $model->delete();
 
         return $this->redirect(['index']);
     }
