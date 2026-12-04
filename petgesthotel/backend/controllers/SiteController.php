@@ -78,6 +78,17 @@ class SiteController extends Controller
         return $this->render('contact');
     }
 
+    public function actionNotificacao(int $id)
+    {
+        $n = \common\models\Notificacao::findOne(['id' => $id, 'id_user' => Yii::$app->user->id]);
+        if ($n !== null) {
+            $n->lida = true;
+            $n->save(false, ['lida']);
+            return $this->redirect($n->url() ?? ['index']);
+        }
+        return $this->redirect(['index']);
+    }
+
     /**
      * Login action.
      *
