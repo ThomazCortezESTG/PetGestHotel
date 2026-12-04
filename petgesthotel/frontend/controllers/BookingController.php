@@ -40,6 +40,7 @@ class BookingController extends Controller
                         ['allow' => true, 'actions' => ['cancelar'], 'roles' => ['cancelOwnBooking']],
                         ['allow' => true, 'actions' => ['index', 'view'], 'roles' => ['viewOwnBooking']],
                     ],
+                    'roles' => ['admin','colaborador'],
                 ],
                 'verbs' => [
                     'class' => VerbFilter::className(),
