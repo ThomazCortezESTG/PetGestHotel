@@ -1,5 +1,6 @@
 package com.example.petgesthotel;
 
+import android.content.Intent;
 import android.graphics.Paint;
 import android.os.Bundle;
 
@@ -28,11 +29,21 @@ public class LoginActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        // Foto do borzoi: recorte à volta da cabeça (78% da largura, 27% da altura da imagem)
+        ImagemUtils.recortarComFoco(binding.imageView, 0.78f, 0.27f);
+
         binding.tvResetPassword.setPaintFlags(
                 binding.tvResetPassword.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG
         );
         binding.tvResetPassword.setOnClickListener(v -> {
             Intent intent = new Intent(this, ResetPasswordActivity.class);
+            startActivity(intent);
+        });
+
+        // "Criar conta" abre o ecrã de registo
+        binding.bCriarConta.setOnClickListener(v -> {
+            Intent intent = new Intent(this, CreateAccountActivity.class);
             startActivity(intent);
         });
     }
