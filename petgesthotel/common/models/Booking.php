@@ -480,6 +480,29 @@ class Booking extends \yii\db\ActiveRecord
             Conversa::abrir($this, $responsavel);
         }
 
+        // avisa admins e colaboradores quando o cliente cria uma reserva nova
+        if ($insert && $this->status === self::STATUS_PENDENTE) {
+            $staffIds = (new \yii\db\Query())
+                ->select('user_id')
+                ->from('auth_assignment')
+                ->where(['item_name' => ['admin', 'colaborador']])
+                ->column();
+
+            foreach (array_unique($staffIds) as $staffId) {
+                (new Notificacao([
+                    'id_user' => (int) $staffId,
+                    'tipo' => Notificacao::TIPO_RESERVA,
+                    'ref_id' => $this->id,
+                    'titulo' => 'Novo pedido de reserva',
+                    'texto' => 'Reserva #' . $this->id . ' de ' . $this->datainicio . ' a ' . $this->datafim,
+                    'quantidade' => 1,
+                    'lida' => false,
+                    'created_at' => time(),
+                    'updated_at' => time(),
+                ]))->save(false);
+            }
+        }
+
         // o cliente é avisado de cada passo da reserva (sino no site e na app)
         if ($mudouEstado) {
             unset($this->conversa);
