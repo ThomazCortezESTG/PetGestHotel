@@ -1,8 +1,7 @@
 package com.example.petgesthotel;
 
-import android.content.Intent;
+import android.graphics.Paint;
 import android.os.Bundle;
-import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -27,10 +26,17 @@ public class CreateAccountActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-    }
 
-    public void onClickVoltar(View view) {
-        Intent intent = new Intent(this, LoginActivity.class);
-        startActivity(intent);
+        // Foto do gato: recorte à volta da cara (70% da largura, 50% da altura da imagem)
+        ImagemUtils.recortarComFoco(binding.imageView, 0.70f, 0.50f);
+
+        binding.tvVoltar.setPaintFlags(binding.tvVoltar.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+
+        // "Já tenho conta": fecha este ecrã e volta ao login que já está aberto por baixo.
+        // (Abrir um LoginActivity novo empilhava ecrãs repetidos e o botão "voltar" do
+        // telemóvel ia passar por todos eles.)
+        binding.tvVoltar.setOnClickListener(v -> finish());
+
+        // TODO: chamar a API de registo quando estiver ligada
     }
 }
