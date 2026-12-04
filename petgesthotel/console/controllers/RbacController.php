@@ -29,8 +29,6 @@ class RbacController extends Controller
         //colaboradores animais
         $viewAnimal = $auth->createPermission('viewAnimal');
         $auth->add($viewAnimal);
-        $changeAnimalStatus = $auth->createPermission('changeAnimalStatus');
-        $auth->add($changeAnimalStatus);
 
         // booking
         $createBooking = $auth->createPermission('createBooking');
@@ -90,6 +88,8 @@ class RbacController extends Controller
         $auth->add($editProfile);
 
         // gerir users
+        $gerirUsers = $auth->createPermission('gerirUsers');
+        $auth->add($gerirUsers);
         $grantColaborador = $auth->createPermission('grantColaborador');
         $auth->add($grantColaborador);
         $revokeColaborador = $auth->createPermission('revokeColaborador');
@@ -134,7 +134,6 @@ class RbacController extends Controller
         $auth->add($colaborador);
         $auth->addChild($colaborador, $accessBackend);
         $auth->addChild($colaborador, $viewAnimal);
-        $auth->addChild($colaborador, $changeAnimalStatus);
         $auth->addChild($colaborador, $viewBooking);
         $auth->addChild($colaborador, $approveBooking);
         $auth->addChild($colaborador, $rejectBooking);
@@ -153,6 +152,7 @@ class RbacController extends Controller
         $admin = $auth->createRole('admin');
         $auth->add($admin);
         $auth->addChild($admin, $colaborador); // herda tudo do colaborador
+        $auth->addChild($admin, $gerirUsers);
         $auth->addChild($admin, $grantColaborador);
         $auth->addChild($admin, $revokeColaborador);
         $auth->addChild($admin, $disableAccount);
@@ -161,9 +161,18 @@ class RbacController extends Controller
         $auth->addChild($admin, $viewReports);
         $auth->addChild($admin, $assignChat);
 
-        // 3. Atribuir admin ao utilizador com id 1 (ajusta o id)
-        $auth->assign($admin, 5);
+        // 3. Atribuir roles: o utilizador admin (ajusta o id) e todos os outros como cliente
+        $adminId = 5;
+        $auth->assign($admin, $adminId);
 
-        echo "RBAC inicializado.\n";
+        $outros = \common\models\User::find()
+            ->select('id')
+            ->where(['<>', 'id', $adminId])
+            ->column();
+        foreach ($outros as $id) {
+            $auth->assign($cliente, $id);
+        }
+
+        echo "RBAC inicializado: admin para o utilizador {$adminId}, cliente para " . count($outros) . " utilizador(es).\n";
     }
 }

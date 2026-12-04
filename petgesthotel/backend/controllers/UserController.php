@@ -28,10 +28,11 @@ class UserController extends Controller
             [
                 'access' => [
                     'class' => AccessControl::class,
+                    // gestão de utilizadores: só quem tem a permissão gerirUsers (admin)
                     'rules' => [
                         [
                             'allow' => true,
-                            'roles' => ['admin'],
+                            'roles' => ['gerirUsers'],
                         ],
                     ],
                 ],

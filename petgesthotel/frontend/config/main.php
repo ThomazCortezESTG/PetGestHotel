@@ -14,6 +14,11 @@ return [
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
     'controllerNamespace' => 'frontend\controllers',
+    'modules' => [
+        'api' => [
+            'class' => 'common\modules\api\Module',
+        ],
+    ],
     'components' => [
         'assetManager' => [
             // acrescenta ?v=<data do ficheiro> ao CSS/JS, para o browser não usar versões antigas
@@ -21,6 +26,10 @@ return [
         ],
         'request' => [
             'csrfParam' => '_csrf-frontend',
+            'enableCsrfValidation' => false,
+            'parsers' => [
+                'application/json' => 'yii\web\JsonParser',
+            ],
         ],
         'log' => [
             'traceLevel' => YII_DEBUG ? 3 : 0,
@@ -38,6 +47,10 @@ return [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => ['api/animais' => 'api/animal'],
+                ],
             ],
         ],
     ],
