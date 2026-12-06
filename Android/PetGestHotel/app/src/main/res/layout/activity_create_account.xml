@@ -59,6 +59,7 @@
             style="@style/Widget.PetGest.TextInput.Dense"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:id="@+id/tilUsername"
             android:hint="Nome de utilizador">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -74,6 +75,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:id="@+id/tilEmail"
             android:hint="E-mail"
             app:placeholderText="nome@exemplo.pt">
 
@@ -90,6 +92,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:id="@+id/tilPassword"
             android:hint="Password"
             app:endIconMode="password_toggle"
             app:placeholderText="Mínimo de 8 caracteres">
@@ -107,6 +110,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:id="@+id/tilPasswordRepeat"
             android:hint="Repita a password"
             app:endIconMode="password_toggle">
 

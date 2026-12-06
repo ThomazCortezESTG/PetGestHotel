@@ -65,10 +65,11 @@
                 android:textAppearance="@style/TextAppearance.PetGest.Title" />
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilUsername"
                 style="@style/Widget.PetGest.TextInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nome de utilizador">
+                android:hint="Nome de utilizador ou e-mail">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etUsername"
@@ -79,6 +80,7 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilPassword"
                 style="@style/Widget.PetGest.TextInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -91,6 +93,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:autofillHints="password"
+                    android:imeOptions="actionDone"
                     android:inputType="textPassword" />
             </com.google.android.material.textfield.TextInputLayout>
 
