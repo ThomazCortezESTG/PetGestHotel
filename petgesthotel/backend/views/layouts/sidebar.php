@@ -36,8 +36,8 @@ use yii\helpers\Url;
                                     'label' => 'Utilizadores',
                                     'icon' => 'users',
                                     'url' => ['/user/index'],
-                                    // o UserController só deixa entrar admins (um colaborador recebia "acesso negado")
-                                    'visible' => Yii::$app->user->can('admin'),
+                                    // igual à regra do UserController: só quem tem gerirUsers
+                                    'visible' => Yii::$app->user->can('gerirUsers'),
                             ],
                             [
                                     'label' => 'Animais',

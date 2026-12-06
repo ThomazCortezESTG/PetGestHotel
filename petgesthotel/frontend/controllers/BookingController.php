@@ -44,6 +44,7 @@ class BookingController extends Controller
                         ['allow' => true, 'actions' => ['index', 'view'], 'roles' => ['viewOwnBooking']],
                         ['allow' => true, 'actions' => ['pagar', 'pagamento'], 'roles' => ['payBooking']],
                     ],
+                    'roles' => ['admin','colaborador'],
                 ],
                 'verbs' => [
                     'class' => VerbFilter::className(),

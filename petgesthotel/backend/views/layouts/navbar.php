@@ -21,6 +21,13 @@ if (!Yii::$app->user->isGuest) {
             ->orderBy(['updated_at' => SORT_DESC])
             ->limit(3)
             ->all();
+
+    $notificacoesNavbar = \common\models\Notificacao::find()
+            ->where(['id_user' => Yii::$app->user->id, 'lida' => false])
+            ->orderBy(['updated_at' => SORT_DESC])
+            ->limit(10)
+            ->all();
+    $totalNotificacoes = count($notificacoesNavbar);
 }
 ?>
 <!-- Navbar -->
@@ -36,42 +43,12 @@ if (!Yii::$app->user->isGuest) {
         <li class="nav-item d-none d-sm-inline-block">
             <a href="<?= Url::to(['/site/contact']) ?>" class="nav-link">Contactos e Suporte</a>
         </li>
-        <li class="nav-item dropdown">
-            <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle">Dropdown</a>
-            <ul aria-labelledby="dropdownSubMenu1" class="dropdown-menu border-0 shadow">
                 <li>
-                    <a href="<?= str_replace('/backend/web', '/frontend/web', Url::home(true)) ?>" class="dropdown-item">
+                    <a href="<?= str_replace('/backend/web', '/frontend/web', Url::home(true)) ?>" class="nav-link">
                         <i class="fas fa-globe mr-1"></i> Ir para o Frontend
                     </a>
                 </li>
-                <li><a href="#" class="dropdown-item">Some other action</a></li>
-                <li><?= Html::a('Terminar Sessão', ['site/logout'], ['data-method' => 'post', 'class' => 'dropdown-item']) ?></li>
-
-                <li class="dropdown-divider"></li>
-
-                <!-- Level two dropdown-->
-                <li class="dropdown-submenu dropdown-hover">
-                    <a id="dropdownSubMenu2" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="dropdown-item dropdown-toggle">Hover for action</a>
-                    <ul aria-labelledby="dropdownSubMenu2" class="dropdown-menu border-0 shadow">
-                        <li>
-                            <a tabindex="-1" href="#" class="dropdown-item">level 2</a>
-                        </li>
-
-                        <!-- Level three dropdown-->
-                        <li class="dropdown-submenu">
-                            <a id="dropdownSubMenu3" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="dropdown-item dropdown-toggle">level 2</a>
-                            <ul aria-labelledby="dropdownSubMenu3" class="dropdown-menu border-0 shadow">
-                                <li><a href="#" class="dropdown-item">3rd level</a></li>
-                                <li><a href="#" class="dropdown-item">3rd level</a></li>
-                            </ul>
-                        </li>
-                        <!-- End Level three -->
-
-                        <li><a href="#" class="dropdown-item">level 2</a></li>
-                        <li><a href="#" class="dropdown-item">level 2</a></li>
-                    </ul>
-                </li>
-                <!-- End Level two -->
+                <li><?= Html::a('Terminar Sessão', ['site/logout'], ['data-method' => 'post', 'class' => 'nav-link text-danger']) ?></li>
             </ul>
         </li>
     </ul>
@@ -140,38 +117,27 @@ if (!Yii::$app->user->isGuest) {
         <li class="nav-item dropdown">
             <a class="nav-link" data-toggle="dropdown" href="#">
                 <i class="far fa-bell"></i>
-                <span class="badge badge-warning navbar-badge">15</span>
+                <?php if ($totalNotificacoes > 0): ?>
+                    <span class="badge badge-warning navbar-badge"><?= $totalNotificacoes ?></span>
+                <?php endif; ?>
             </a>
             <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-                <span class="dropdown-header">15 Notifications</span>
+                <span class="dropdown-header"><?= $totalNotificacoes ?> Notificações por ler</span>
                 <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item">
-                    <i class="fas fa-envelope mr-2"></i> 4 new messages
-                    <span class="float-right text-muted text-sm">3 mins</span>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item">
-                    <i class="fas fa-users mr-2"></i> 8 friend requests
-                    <span class="float-right text-muted text-sm">12 hours</span>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item">
-                    <i class="fas fa-file mr-2"></i> 3 new reports
-                    <span class="float-right text-muted text-sm">2 days</span>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item dropdown-footer">See All Notifications</a>
+                <?php if (empty($notificacoesNavbar)): ?>
+                    <span class="dropdown-item text-muted text-center text-sm">Sem notificações novas</span>
+                <?php else: ?>
+                    <?php foreach ($notificacoesNavbar as $notif): ?>
+                        <a href="<?= Url::to(['/site/notificacao', 'id' => $notif->id]) ?>" class="dropdown-item" style="white-space: normal;">
+                            <i class="<?= $notif->tipo === 'mensagem' ? 'fas fa-envelope text-info' : 'fas fa-calendar-check text-warning' ?> mr-2"></i>
+                            <strong><?= Html::encode($notif->titulo) ?></strong>
+                            <p class="text-sm text-muted mb-0"><?= Html::encode(StringHelper::truncate($notif->texto, 50)) ?></p>
+                        </a>
+                        <div class="dropdown-divider"></div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+                <a href="<?= Url::to(['/booking/index']) ?>" class="dropdown-item dropdown-footer">Ver Todas as Reservas</a>
             </div>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" data-widget="fullscreen" href="#" role="button">
-                <i class="fas fa-expand-arrows-alt"></i>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" data-widget="control-sidebar" data-slide="true" href="#" role="button">
-                <i class="fas fa-th-large"></i>
-            </a>
         </li>
     </ul>
 </nav>
