@@ -96,6 +96,16 @@ return [
                 'actions' => ['login', 'error'],
                 'allow' => true,
             ],
+            // ferramentas de desenvolvimento (gii/debug): só o admin
+            [
+                'allow' => true,
+                'controllers' => ['gii/*', 'debug/*'],
+                'roles' => ['admin'],
+            ],
+            [
+                'allow' => false,
+                'controllers' => ['gii/*', 'debug/*'],
+            ],
             [
                 'allow' => true,
                 'roles' => ['accessBackend'],

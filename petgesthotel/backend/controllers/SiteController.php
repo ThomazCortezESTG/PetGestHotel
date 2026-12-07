@@ -31,7 +31,7 @@ class SiteController extends Controller
                         'allow' => true,
                     ],
                     [
-                        'actions' => ['logout', 'index' , 'contact'],
+                        'actions' => ['logout', 'index', 'contact', 'notificacao'],
                         'allow' => true,
                         'roles' => ['accessBackend'],
                     ],
