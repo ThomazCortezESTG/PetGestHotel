@@ -6,6 +6,7 @@ namespace backend\modules\api\controllers;
 
 use backend\modules\api\models\RegisterForm;
 use common\models\User;
+use frontend\models\PasswordResetRequestForm;
 use Yii;
 use yii\filters\auth\HttpBearerAuth;
 use yii\rest\Controller;
@@ -18,6 +19,8 @@ use yii\web\UnauthorizedHttpException;
  * POST api/auth/register {"username", "email", "password", "password_repeat"} -> 201 {"token": "...", "user": {...}}
  *                        (dados inválidos: 422 [{"field": "...", "message": "..."}])
  * POST api/auth/login   {"username": "...", "password": "..."}  -> {"token": "...", "user": {...}}
+ * POST api/auth/forgot-password {"email": "..."}               -> {"message": "..."} (envia o e-mail de recuperação)
+ *                        (e-mail inválido: 422 [{"field": "email", "message": "..."}])
  * POST api/auth/logout  (com token)                              -> invalida o token
  * GET  api/auth/me      (com token)                              -> dados do utilizador autenticado
  */
@@ -28,7 +31,7 @@ class AuthController extends Controller
         $behaviors = parent::behaviors();
         $behaviors['authenticator'] = [
             'class' => HttpBearerAuth::class,
-            'except' => ['login', 'register'],
+            'except' => ['login', 'register', 'forgot-password'],
         ];
         return $behaviors;
     }
@@ -38,6 +41,7 @@ class AuthController extends Controller
         return [
             'register' => ['POST'],
             'login' => ['POST'],
+            'forgot-password' => ['POST'],
             'logout' => ['POST'],
             'me' => ['GET'],
         ];
@@ -91,6 +95,27 @@ class AuthController extends Controller
         return [
             'token' => $user->access_token,
             'user' => $this->userData($user),
+        ];
+    }
+
+    /**
+     * Envia o e-mail com o link para escolher uma password nova, tal como o
+     * "Esqueceu-se da password?" do site (o link abre a página do frontend).
+     * A resposta é sempre a mesma, exista ou não conta com esse e-mail, para a API
+     * não servir para descobrir que e-mails estão registados.
+     */
+    public function actionForgotPassword(): array|PasswordResetRequestForm
+    {
+        $form = new PasswordResetRequestForm();
+        $form->load(Yii::$app->request->getBodyParams(), '');
+        if (!$form->validate()) {
+            return $form;
+        }
+
+        $form->sendEmail(Yii::$app->mailer, Yii::$app->params['supportEmail'], Yii::$app->name);
+
+        return [
+            'message' => 'Se existir uma conta com este e-mail, vai receber as instruções para recuperar a password.',
         ];
     }
 
