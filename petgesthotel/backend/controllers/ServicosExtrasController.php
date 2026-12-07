@@ -7,6 +7,7 @@ use backend\models\ServicosExtrasSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use yii\filters\AccessControl;
 
 /**
  * ServicosExtrasController implements the CRUD actions for ServicosExtras model.
@@ -21,6 +22,12 @@ class ServicosExtrasController extends Controller
         return array_merge(
             parent::behaviors(),
             [
+                'access' => [
+                    'class' => AccessControl::class,
+                    'rules' => [
+                        ['allow' => true, 'roles' => ['manageServicoExtra']],
+                    ],
+                ],
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [
