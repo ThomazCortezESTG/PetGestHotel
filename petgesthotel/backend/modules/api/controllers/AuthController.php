@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace backend\modules\api\controllers;
 
+use backend\modules\api\models\RegisterForm;
 use common\models\User;
 use Yii;
 use yii\filters\auth\HttpBearerAuth;
@@ -14,6 +15,8 @@ use yii\web\UnauthorizedHttpException;
 /**
  * Autenticação da app móvel.
  *
+ * POST api/auth/register {"username", "email", "password", "password_repeat"} -> 201 {"token": "...", "user": {...}}
+ *                        (dados inválidos: 422 [{"field": "...", "message": "..."}])
  * POST api/auth/login   {"username": "...", "password": "..."}  -> {"token": "...", "user": {...}}
  * POST api/auth/logout  (com token)                              -> invalida o token
  * GET  api/auth/me      (com token)                              -> dados do utilizador autenticado
@@ -25,7 +28,7 @@ class AuthController extends Controller
         $behaviors = parent::behaviors();
         $behaviors['authenticator'] = [
             'class' => HttpBearerAuth::class,
-            'except' => ['login'],
+            'except' => ['login', 'register'],
         ];
         return $behaviors;
     }
@@ -33,9 +36,32 @@ class AuthController extends Controller
     protected function verbs(): array
     {
         return [
+            'register' => ['POST'],
             'login' => ['POST'],
             'logout' => ['POST'],
             'me' => ['GET'],
+        ];
+    }
+
+    /**
+     * Cria uma conta de cliente já ativa e devolve o token, para a app entrar logo.
+     * Com erros de validação devolve o próprio formulário: o serializer do Yii
+     * transforma-o em 422 com a lista de erros por campo.
+     */
+    public function actionRegister(): array|RegisterForm
+    {
+        $form = new RegisterForm();
+        $form->load(Yii::$app->request->getBodyParams(), '');
+
+        $user = $form->register();
+        if ($user === null) {
+            return $form;
+        }
+
+        Yii::$app->response->setStatusCode(201);
+        return [
+            'token' => $user->access_token,
+            'user' => $this->userData($user),
         ];
     }
 

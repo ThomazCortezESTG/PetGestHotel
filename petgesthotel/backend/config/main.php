@@ -43,6 +43,7 @@ return [
             'showScriptName' => false,
             'rules' => [
                 // ---- API (app móvel) ----
+                'POST api/auth/register' => 'api/auth/register',
                 'POST api/auth/login' => 'api/auth/login',
                 'POST api/auth/logout' => 'api/auth/logout',
                 'GET api/auth/me' => 'api/auth/me',
