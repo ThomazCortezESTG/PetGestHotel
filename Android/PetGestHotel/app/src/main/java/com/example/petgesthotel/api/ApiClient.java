@@ -42,6 +42,13 @@ public class ApiClient {
         void onErro(ApiErro erro);
     }
 
+    /** Resposta com só uma mensagem para mostrar: {"message": "..."}. */
+    public interface MensagemCallback {
+        void onSucesso(String mensagem);
+
+        void onErro(ApiErro erro);
+    }
+
     private static ApiClient instancia;
     private final RequestQueue fila;
 
@@ -82,6 +89,31 @@ public class ApiClient {
             throw new IllegalStateException(e);
         }
         pedidoAuth("auth/register", corpo, callback);
+    }
+
+    /**
+     * POST api/auth/forgot-password. O servidor envia o e-mail com o link para escolher
+     * uma password nova (a página é a do site). A resposta é igual quer o e-mail tenha
+     * conta quer não.
+     */
+    public void recuperarPassword(String email, MensagemCallback callback) {
+        JSONObject corpo = new JSONObject();
+        try {
+            corpo.put("email", email);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        JsonObjectRequest pedido = new JsonObjectRequest(
+                Request.Method.POST,
+                BASE_URL + "auth/forgot-password",
+                corpo,
+                resposta -> callback.onSucesso(resposta.optString("message")),
+                erro -> callback.onErro(ApiErro.de(erro))
+        );
+        // enviar o e-mail pelo Gmail pode demorar uns segundos: dá mais tempo e não repete
+        // (repetir mandava dois e-mails)
+        pedido.setRetryPolicy(new DefaultRetryPolicy(TIMEOUT_MS * 2, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT));
+        fila.add(pedido);
     }
 
     private void pedidoAuth(String caminho, JSONObject corpo, AuthCallback callback) {

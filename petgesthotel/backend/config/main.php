@@ -45,6 +45,7 @@ return [
                 // ---- API (app móvel) ----
                 'POST api/auth/register' => 'api/auth/register',
                 'POST api/auth/login' => 'api/auth/login',
+                'POST api/auth/forgot-password' => 'api/auth/forgot-password',
                 'POST api/auth/logout' => 'api/auth/logout',
                 'GET api/auth/me' => 'api/auth/me',
                 [
