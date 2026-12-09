@@ -10,6 +10,7 @@ use common\models\ServicosExtras;
 use common\models\BookingAnimalQuarto;
 use common\models\BookingAnimalServico;
 use common\models\Fatura;
+use common\models\Avaliacao;
 use common\components\Stripe;
 use yii\helpers\Url;
 use yii\web\Controller;
@@ -38,16 +39,18 @@ class BookingController extends Controller
                 'access' => [
                     'class' => AccessControl::class,
                     'rules' => [
+                        [
+                            'allow' => true,
+                            'actions' => ['index', 'view', 'pagar', 'pagamento', 'avaliar'],
+                            'roles' => ['@'],
+                        ],
                         ['allow' => true, 'actions' => ['create'], 'roles' => ['createBooking']],
                         ['allow' => true, 'actions' => ['update'], 'roles' => ['editOwnBooking']],
                         ['allow' => true, 'actions' => ['cancelar'], 'roles' => ['cancelOwnBooking']],
-                        ['allow' => true, 'actions' => ['index', 'view'], 'roles' => ['viewOwnBooking']],
-                        ['allow' => true, 'actions' => ['pagar', 'pagamento'], 'roles' => ['payBooking']],
                     ],
-                    'roles' => ['admin','colaborador'],
                 ],
                 'verbs' => [
-                    'class' => VerbFilter::className(),
+                    'class' => VerbFilter::class,
                     'actions' => [
                         'cancelar' => ['POST'],
                         'pagar' => ['POST'],
@@ -452,5 +455,36 @@ class BookingController extends Controller
         }
 
         throw new NotFoundHttpException('Esta reserva não existe ou não é sua.');
+    }
+
+    public function actionAvaliar($id)
+    {
+        $booking = Booking::findOne([
+            'id' => (int) $id,
+            'id_user' => Yii::$app->user->id,
+        ]);
+
+        if ($booking === null) {
+            throw new \yii\web\NotFoundHttpException('Reserva não encontrada.');
+        }
+
+        if (!$booking->podeSerAvaliada()) {
+            Yii::$app->session->setFlash('warning', 'Esta reserva não está disponível para avaliação.');
+            return $this->redirect(['view', 'id' => $booking->id]);
+        }
+
+        $model = new Avaliacao();
+        $model->id_booking = $booking->id;
+        $model->id_user = Yii::$app->user->id;
+
+        if ($model->load(Yii::$app->request->post()) && $model->save()) {
+            Yii::$app->session->setFlash('success', 'Obrigado! A sua avaliação foi registada com sucesso.');
+            return $this->redirect(['view', 'id' => $booking->id]);
+        }
+
+        return $this->render('avaliar', [
+            'model' => $model,
+            'booking' => $booking,
+        ]);
     }
 }

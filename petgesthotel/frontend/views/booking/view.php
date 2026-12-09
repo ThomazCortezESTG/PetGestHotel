@@ -31,10 +31,10 @@ $this->title = 'Reserva #' . $model->id . ' | PetGestHotel';
 // Passos da reserva: [título, texto enquanto é o passo atual, texto depois de passar].
 // Rejeitada e cancelada mostram uma mensagem no lugar dos passos.
 $passos = [
-    Booking::STATUS_PENDENTE => ['Pedido enviado', 'À espera de resposta do hotel', 'Recebido pelo hotel'],
-    Booking::STATUS_CONFIRMADA => ['Confirmada', $pResp ? 'Acompanhada por ' . $pResp['nome'] : 'O hotel aceitou o pedido', 'Aceite pelo hotel'],
-    Booking::STATUS_EM_CURSO => ['No hotel', 'Check-in feito', 'Check-in feito'],
-    Booking::STATUS_CONCLUIDA => ['Terminada', 'Check-out feito', 'Check-out feito'],
+        Booking::STATUS_PENDENTE => ['Pedido enviado', 'À espera de resposta do hotel', 'Recebido pelo hotel'],
+        Booking::STATUS_CONFIRMADA => ['Confirmada', $pResp ? 'Acompanhada por ' . $pResp['nome'] : 'O hotel aceitou o pedido', 'Aceite pelo hotel'],
+        Booking::STATUS_EM_CURSO => ['No hotel', 'Check-in feito', 'Check-in feito'],
+        Booking::STATUS_CONCLUIDA => ['Terminada', 'Check-out feito', 'Check-out feito'],
 ];
 $ordem = array_keys($passos);
 $atual = array_search($model->status, $ordem, true);
@@ -87,7 +87,7 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                         $i = array_search($estado, $ordem, true);
                         $texto = $i < $atual ? $textoFeito : $textoAtual;
                         $classe = $i < $atual ? 'is-done' : ($i === $atual ? 'is-current' : '');
-                    ?>
+                        ?>
                         <li class="pg-bk-steps__step <?= $classe ?>"<?= $i === $atual ? ' aria-current="step"' : '' ?>>
                             <span class="pg-bk-steps__dot" aria-hidden="true">
                                 <?php if ($i < $atual || ($i === $atual && $estado === Booking::STATUS_CONCLUIDA)): ?>
@@ -181,10 +181,10 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                         <?php if (Stripe::configurado() && Yii::$app->user->can('payBooking')): ?>
                             <div class="pg-bk-pay">
                                 <?= Html::beginForm(['pagar', 'id' => $model->id], 'post') ?>
-                                    <button type="submit" class="pg-btn pg-btn--primary pg-bk-pay__btn">
-                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
-                                        Pagar online · <?= $euro($model->preco ?? 0) ?>
-                                    </button>
+                                <button type="submit" class="pg-btn pg-btn--primary pg-bk-pay__btn">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+                                    Pagar online · <?= $euro($model->preco ?? 0) ?>
+                                </button>
                                 <?= Html::endForm() ?>
                                 <p class="pg-bk-pay__note">
                                     Pagamento seguro com cartão, na página do Stripe. Também pode pagar no hotel (cartão, MB WAY ou numerário).
@@ -198,24 +198,55 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                 </div>
             </div>
 
+            <?php // ---------- avaliação da estadia ---------- ?>
+            <?php if ($model->podeSerAvaliada() || $model->avaliacao !== null): ?>
+                <div class="pg-acct__group" role="group" aria-labelledby="h-avaliacao">
+                    <div class="pg-acct__group-head">
+                        <h2 id="h-avaliacao">Avaliação da estadia</h2>
+                        <p><?= $model->podeSerAvaliada()
+                                    ? 'A estadia terminou. Partilhe como correu a experiência do seu animal.'
+                                    : 'A sua opinião sobre esta estadia no PetGestHotel.' ?></p>
+                    </div>
+
+                    <?php if ($model->podeSerAvaliada()): ?>
+                        <div class="pg-bk-actions">
+                            <?= Html::a('★ Avaliar estadia', ['avaliar', 'id' => $model->id], [
+                                    'class' => 'pg-btn pg-btn--primary',
+                            ]) ?>
+                        </div>
+                    <?php elseif ($model->avaliacao !== null): ?>
+                        <div style="padding: 1rem 1.25rem; background: #fff; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 14px;">
+                            <div style="color: #f59e0b; font-size: 1.2rem; letter-spacing: 1px; margin-bottom: 0.35rem;">
+                                <?= str_repeat('★', (int) $model->avaliacao->classificacao) . str_repeat('☆', 5 - (int) $model->avaliacao->classificacao) ?>
+                            </div>
+                            <?php if (!empty($model->avaliacao->comentario)): ?>
+                                <p style="margin: 0; color: #334155;"><?= nl2br(Html::encode($model->avaliacao->comentario)) ?></p>
+                            <?php else: ?>
+                                <p style="margin: 0; color: #64748b; font-style: italic;">Sem comentário escrito.</p>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
             <?php // ---------- ações do cliente ---------- ?>
             <?php if ($model->podeSerEditadaPeloCliente() || $model->podeSerCanceladaPeloCliente()): ?>
                 <div class="pg-acct__group" role="group" aria-labelledby="h-acoes">
                     <div class="pg-acct__group-head">
                         <h2 id="h-acoes">Alterar ou cancelar</h2>
                         <p><?= $model->podeSerEditadaPeloCliente()
-                            ? 'Pode alterar o pedido enquanto o hotel não responde.'
-                            : 'Já não pode alterar a reserva, mas pode cancelá-la até ao dia da entrada.' ?></p>
+                                    ? 'Pode alterar o pedido enquanto o hotel não responde.'
+                                    : 'Já não pode alterar a reserva, mas pode cancelá-la até ao dia da entrada.' ?></p>
                     </div>
                     <div class="pg-bk-actions">
                         <?php if ($model->podeSerEditadaPeloCliente()): ?>
                             <a class="pg-btn pg-btn--outline" href="<?= Url::to(['update', 'id' => $model->id]) ?>">Alterar pedido</a>
                         <?php endif; ?>
                         <?= Html::beginForm(['cancelar', 'id' => $model->id], 'post', ['class' => 'pg-bk-actions__cancel']) ?>
-                            <?= Html::submitButton('Cancelar reserva', [
+                        <?= Html::submitButton('Cancelar reserva', [
                                 'class' => 'pg-btn pg-bk-btn-danger',
                                 'data-confirm' => 'Cancelar esta reserva? Não é possível voltar atrás.',
-                            ]) ?>
+                        ]) ?>
                         <?= Html::endForm() ?>
                     </div>
                 </div>

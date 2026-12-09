@@ -36,7 +36,7 @@ use yii\helpers\Url;
                                     'label' => 'Utilizadores',
                                     'icon' => 'users',
                                     'url' => ['/user/index'],
-                                    // igual à regra do UserController: só quem tem gerirUsers
+                                // igual à regra do UserController: só quem tem gerirUsers
                                     'visible' => Yii::$app->user->can('gerirUsers'),
                             ],
                             [
@@ -53,26 +53,26 @@ use yii\helpers\Url;
                             ],
                             (function () {
                                 $pendentes = Yii::$app->user->can('viewBooking')
-                                    ? (int) \common\models\Booking::find()->where(['status' => \common\models\Booking::STATUS_PENDENTE])->count()
-                                    : 0;
+                                        ? (int) \common\models\Booking::find()->where(['status' => \common\models\Booking::STATUS_PENDENTE])->count()
+                                        : 0;
                                 return [
-                                    'label' => 'Reservas',
-                                    'icon' => 'calendar-check',
-                                    'url' => ['/booking/index'],
-                                    'active' => Yii::$app->controller->id === 'booking',
-                                    'badge' => $pendentes > 0 ? '<span class="right badge badge-warning" title="Por aceitar">' . $pendentes . '</span>' : null,
-                                    'visible' => Yii::$app->user->can('viewBooking'),
+                                        'label' => 'Reservas',
+                                        'icon' => 'calendar-check',
+                                        'url' => ['/booking/index'],
+                                        'active' => Yii::$app->controller->id === 'booking',
+                                        'badge' => $pendentes > 0 ? '<span class="right badge badge-warning" title="Por aceitar">' . $pendentes . '</span>' : null,
+                                        'visible' => Yii::$app->user->can('viewBooking'),
                                 ];
                             })(),
                             (function () {
                                 $naoLidas = Yii::$app->user->isGuest ? 0 : \backend\controllers\ConversaController::naoLidasDe((int) Yii::$app->user->id);
                                 return [
-                                    'label' => 'Conversas',
-                                    'icon' => 'comments',
-                                    'url' => ['/conversa/index'],
-                                    'active' => Yii::$app->controller->id === 'conversa',
-                                    'badge' => $naoLidas > 0 ? '<span class="right badge badge-danger">' . $naoLidas . '</span>' : null,
-                                    'visible' => Yii::$app->user->can('colaborador'),
+                                        'label' => 'Conversas',
+                                        'icon' => 'comments',
+                                        'url' => ['/conversa/index'],
+                                        'active' => Yii::$app->controller->id === 'conversa',
+                                        'badge' => $naoLidas > 0 ? '<span class="right badge badge-danger">' . $naoLidas . '</span>' : null,
+                                        'visible' => Yii::$app->user->can('colaborador'),
                                 ];
                             })(),
                             [
@@ -81,6 +81,13 @@ use yii\helpers\Url;
                                     'url' => ['/fatura/index'],
                                     'active' => Yii::$app->controller->id === 'fatura',
                                     'visible' => Yii::$app->user->can('createInvoice'),
+                            ],
+                            [
+                                    'label' => 'Avaliações',
+                                    'icon' => 'star',
+                                    'url' => ['/avaliacao/index'],
+                                    'active' => Yii::$app->controller->id === 'avaliacao',
+                                    'visible' => Yii::$app->user->can('admin'),
                             ],
                         // Podes adicionar aqui as próximas secções do PetGestHotel (Animais, Quartos, Reservas, etc.)
 
