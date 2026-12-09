@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Um animal na lista. Tocar no cartão abre a ficha para editar. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/pg_line"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="12dp">
+
+        <!-- Medalha de coleira, como no site: a inicial do nome e a cor da espécie
+             (cão laranja, gato teal, outros azul-escuro). Se houver foto, a foto tapa-a. -->
+        <FrameLayout
+            android:layout_width="60dp"
+            android:layout_height="60dp">
+
+            <TextView
+                android:id="@+id/tvInicial"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_circulo"
+                android:backgroundTint="@color/pg_orange"
+                android:fontFamily="@font/bricolage_grotesque"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:paddingTop="9dp"
+                android:textColor="@color/pg_navy"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                tools:text="T" />
+
+            <!-- furo da argola (a letra tem paddingTop para ficar por baixo dele) -->
+            <View
+                android:id="@+id/vFuro"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/bg_circulo"
+                android:backgroundTint="@color/pg_bg" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivFoto"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Full" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvNome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/bricolage_grotesque"
+                android:maxLines="1"
+                android:textColor="@color/pg_navy"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                tools:text="Tobias" />
+
+            <TextView
+                android:id="@+id/tvDetalhe"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/pg_ink_2"
+                tools:text="Borzoi · 7 anos" />
+
+            <TextView
+                android:id="@+id/tvEspecie"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_etiqueta"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="2dp"
+                android:textColor="@color/pg_teal_dark"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="Cão" />
+        </LinearLayout>
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@color/pg_ink_2" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

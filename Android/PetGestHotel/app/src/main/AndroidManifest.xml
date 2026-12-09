@@ -40,6 +40,22 @@
             android:name=".MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".AnimalFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Partilha ficheiros da cache com outras apps: a câmara grava a fotografia tirada
+             e o visualizador de PDF/imagens abre os documentos de vacinas (ver Ficheiros.java) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.ficheiros"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ficheiros_paths" />
+        </provider>
     </application>
 
 </manifest>

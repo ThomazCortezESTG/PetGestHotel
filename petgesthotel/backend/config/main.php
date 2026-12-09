@@ -48,6 +48,10 @@ return [
                 'POST api/auth/forgot-password' => 'api/auth/forgot-password',
                 'POST api/auth/logout' => 'api/auth/logout',
                 'GET api/auth/me' => 'api/auth/me',
+                'PUT,PATCH api/auth/me' => 'api/auth/update-me',
+                'GET,HEAD api/auth/me/foto' => 'api/auth/foto',
+                'POST api/auth/me/foto' => 'api/auth/enviar-foto',
+                'DELETE api/auth/me/foto' => 'api/auth/remover-foto',
                 [
                     'class' => \yii\rest\UrlRule::class,
                     'controller' => ['api/animais' => 'api/animal'],
@@ -56,6 +60,10 @@ return [
                         'GET,HEAD {id}/documentos' => 'documentos',
                         'GET,HEAD {id}/documentos/{doc}' => 'documento',
                         'GET,HEAD {id}/foto' => 'foto',
+                        'POST {id}/foto' => 'enviar-foto',
+                        'DELETE {id}/foto' => 'remover-foto',
+                        'POST {id}/documentos' => 'enviar-documentos',
+                        'DELETE {id}/documentos/{doc}' => 'remover-documento',
                     ],
                 ],
                 [

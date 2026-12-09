@@ -10,12 +10,10 @@ use yii\grid\GridView;
 /** @var backend\models\AnimalSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Animals';
+$this->title = 'Animais';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="animal-index">
-
-    <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
         <?= Html::a('Create Animal', ['create'], ['class' => 'btn btn-success']) ?>
