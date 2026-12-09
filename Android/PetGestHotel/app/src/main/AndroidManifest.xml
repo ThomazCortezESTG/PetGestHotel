@@ -2,7 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools" >
 
+    <!-- a app fala com a API do PetGestHotel -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17+: ligar a endereços da rede local (o WAMP em 10.0.2.2 / 192.168.x.x)
+         precisa desta permissão, pedida em tempo de execução (ver ApiActivity) -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <application
+        android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

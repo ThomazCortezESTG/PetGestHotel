@@ -2,6 +2,17 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Paleta do design (login, registo, recuperar password; ver themes.xml) -->
+    <color name="pg_navy">#0F2F47</color>
+    <color name="pg_teal">#1C8A8C</color>
+    <color name="pg_teal_text">#167A7C</color>
+    <color name="pg_orange">#F28A2E</color>
+    <color name="pg_line">#CFDDE2</color>
+    <color name="pg_bg">#FAFCFC</color>
+    <color name="pg_ink_2">#33506A</color>
+
+    <!-- Cores dos fragments (home, reservas, chat, perfil) -->
     <color name="fundo">#DCF0F4</color>
     <color name="verde">#43B089</color>
     <color name="vermelho">#E57373</color>
