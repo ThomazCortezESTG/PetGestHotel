@@ -18,6 +18,7 @@ import com.android.volley.toolbox.JsonRequest;
 import com.android.volley.toolbox.Volley;
 import com.example.petgesthotel.LoginActivity;
 import com.example.petgesthotel.modelo.Animal;
+import com.example.petgesthotel.modelo.Documento;
 import com.example.petgesthotel.modelo.Raca;
 import com.example.petgesthotel.modelo.User;
 import com.example.petgesthotel.modelo.UserProfile;
@@ -26,12 +27,14 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Pedidos à API REST do PetGestHotel (backend/modules/api no projeto Yii).
@@ -56,6 +59,8 @@ public class ApiClient {
 
     /** 10 s de espera e sem repetir: repetir um registo criava a conta e depois dizia "já existe". */
     private static final int TIMEOUT_MS = 10000;
+    /** Enviar e descarregar ficheiros pode demorar mais, sobretudo com dados móveis. */
+    private static final int TIMEOUT_ENVIO_MS = 45000;
 
     /** Resposta do login e do registo: {"token": "...", "user": {...}}. */
     public interface AuthCallback {
@@ -221,6 +226,92 @@ public class ApiClient {
         pedir(Request.Method.DELETE, "animais/" + id, null, corpo -> null, callback);
     }
 
+    // ---- Fotografias e documentos (multipart, como o formulário do site) ----
+
+    /** POST api/auth/me/foto: troca a fotografia de perfil. Devolve o utilizador com o "avatar_url" novo. */
+    public void enviarAvatar(Ficheiro foto, Callback<User> callback) {
+        enviar("auth/me/foto", "foto", foto, corpo -> User.fromJson(new JSONObject(corpo)), callback);
+    }
+
+    /** DELETE api/auth/me/foto: volta às iniciais. */
+    public void removerAvatar(Callback<User> callback) {
+        pedir(Request.Method.DELETE, "auth/me/foto", null, corpo -> User.fromJson(new JSONObject(corpo)), callback);
+    }
+
+    /** POST api/animais/{id}/foto. Devolve o animal com o "foto_url" novo. */
+    public void enviarFotoAnimal(int idAnimal, Ficheiro foto, Callback<Animal> callback) {
+        enviar("animais/" + idAnimal + "/foto", "foto", foto,
+                corpo -> Animal.fromJson(new JSONObject(corpo)), callback);
+    }
+
+    /** DELETE api/animais/{id}/foto. */
+    public void removerFotoAnimal(int idAnimal, Callback<Animal> callback) {
+        pedir(Request.Method.DELETE, "animais/" + idAnimal + "/foto", null,
+                corpo -> Animal.fromJson(new JSONObject(corpo)), callback);
+    }
+
+    /** GET api/animais/{id}/documentos: os documentos de vacinas do animal. */
+    public void listarDocumentos(int idAnimal, Callback<List<Documento>> callback) {
+        pedir(Request.Method.GET, "animais/" + idAnimal + "/documentos", null, ApiClient::lerDocumentos, callback);
+    }
+
+    /** POST api/animais/{id}/documentos (um de cada vez). Devolve a lista já com o novo. */
+    public void enviarDocumento(int idAnimal, Ficheiro documento, Callback<List<Documento>> callback) {
+        enviar("animais/" + idAnimal + "/documentos", "documentos", documento, ApiClient::lerDocumentos, callback);
+    }
+
+    /** DELETE api/animais/{id}/documentos/{doc}. */
+    public void removerDocumento(int idAnimal, int idDocumento, Callback<Void> callback) {
+        pedir(Request.Method.DELETE, "animais/" + idAnimal + "/documentos/" + idDocumento, null,
+                corpo -> null, callback);
+    }
+
+    private static List<Documento> lerDocumentos(String corpo) throws JSONException {
+        JSONArray lista = new JSONObject(corpo).getJSONArray("documentos");
+        List<Documento> documentos = new ArrayList<>();
+        for (int i = 0; i < lista.length(); i++) {
+            documentos.add(Documento.fromJson(lista.getJSONObject(i)));
+        }
+        return documentos;
+    }
+
+    /** Descarrega um ficheiro que precisa do token (ex.: o "url" de um documento), para o abrir noutra app. */
+    public void descarregar(String url, Callback<byte[]> callback) {
+        Request<byte[]> pedido = new Request<byte[]>(Request.Method.GET, url, erro -> {
+            ApiErro apiErro = ApiErro.de(erro);
+            if (apiErro.status == 401) {
+                sessaoExpirada();
+                return;
+            }
+            callback.onErro(apiErro);
+        }) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return cabecalhos(Sessao.getToken(contexto));
+            }
+
+            @Override
+            protected Response<byte[]> parseNetworkResponse(NetworkResponse resposta) {
+                return Response.success(resposta.data, HttpHeaderParser.parseCacheHeaders(resposta));
+            }
+
+            @Override
+            protected void deliverResponse(byte[] dados) {
+                callback.onSucesso(dados);
+            }
+        };
+        pedido.setShouldCache(false);
+        pedido.setRetryPolicy(new DefaultRetryPolicy(TIMEOUT_ENVIO_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT));
+        fila.add(pedido);
+    }
+
+    /** Pedido multipart com um ficheiro no campo indicado. */
+    private <T> void enviar(String caminho, String campo, Ficheiro ficheiro, Conversor<T> conversor,
+                            Callback<T> callback) {
+        fila.add(new PedidoFicheiro(caminho, campo, ficheiro, Sessao.getToken(contexto),
+                sucesso(conversor, callback), erro(callback)));
+    }
+
     /** GET api/racas (todas, por nome). Depois do primeiro pedido vêm da memória. */
     public void listarRacas(Callback<List<Raca>> callback) {
         if (racas != null) {
@@ -276,26 +367,39 @@ public class ApiClient {
      */
     private <T> void pedir(int metodo, String caminho, JSONObject corpo, Conversor<T> conversor,
                            Callback<T> callback) {
-        PedidoAutenticado pedido = new PedidoAutenticado(metodo, caminho, corpo, Sessao.getToken(contexto),
-                resposta -> {
-                    T resultado;
-                    try {
-                        resultado = conversor.converter(resposta);
-                    } catch (JSONException e) {
-                        callback.onErro(ApiErro.respostaInvalida());
-                        return;
-                    }
-                    callback.onSucesso(resultado);
-                },
-                erro -> {
-                    ApiErro apiErro = ApiErro.de(erro);
-                    if (apiErro.status == 401) {
-                        sessaoExpirada();
-                        return;
-                    }
-                    callback.onErro(apiErro);
-                });
-        fila.add(pedido);
+        fila.add(new PedidoAutenticado(metodo, caminho, corpo, Sessao.getToken(contexto),
+                sucesso(conversor, callback), erro(callback)));
+    }
+
+    private static <T> Response.Listener<String> sucesso(Conversor<T> conversor, Callback<T> callback) {
+        return resposta -> {
+            T resultado;
+            try {
+                resultado = conversor.converter(resposta);
+            } catch (JSONException e) {
+                callback.onErro(ApiErro.respostaInvalida());
+                return;
+            }
+            callback.onSucesso(resultado);
+        };
+    }
+
+    private Response.ErrorListener erro(Callback<?> callback) {
+        return erro -> {
+            ApiErro apiErro = ApiErro.de(erro);
+            if (apiErro.status == 401) {
+                sessaoExpirada();
+                return;
+            }
+            callback.onErro(apiErro);
+        };
+    }
+
+    private static Map<String, String> cabecalhos(String token) {
+        Map<String, String> cabecalhos = new HashMap<>();
+        cabecalhos.put("Authorization", "Bearer " + token);
+        cabecalhos.put("Accept", "application/json");
+        return cabecalhos;
     }
 
     private void sessaoExpirada() {
@@ -329,16 +433,80 @@ public class ApiClient {
 
         @Override
         public Map<String, String> getHeaders() {
-            Map<String, String> cabecalhos = new HashMap<>();
-            cabecalhos.put("Authorization", "Bearer " + token);
-            cabecalhos.put("Accept", "application/json");
-            return cabecalhos;
+            return cabecalhos(token);
         }
 
         @Override
         protected Response<String> parseNetworkResponse(NetworkResponse resposta) {
-            String corpo = resposta.data == null ? "" : new String(resposta.data, StandardCharsets.UTF_8);
-            return Response.success(corpo, HttpHeaderParser.parseCacheHeaders(resposta));
+            return Response.success(texto(resposta), HttpHeaderParser.parseCacheHeaders(resposta));
+        }
+    }
+
+    private static String texto(NetworkResponse resposta) {
+        return resposta.data == null ? "" : new String(resposta.data, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * POST multipart/form-data com um ficheiro, igual ao que o browser envia no formulário do site.
+     * O PHP recebe-o em $_FILES, por isso o servidor valida-o com as mesmas regras.
+     */
+    private static class PedidoFicheiro extends Request<String> {
+
+        private static final String FIM_LINHA = "\r\n";
+
+        private final String token;
+        private final String fronteira = "PetGest" + UUID.randomUUID().toString().replace("-", "");
+        private final byte[] corpo;
+        private final Response.Listener<String> sucesso;
+
+        PedidoFicheiro(String caminho, String campo, Ficheiro ficheiro, String token,
+                       Response.Listener<String> sucesso, Response.ErrorListener erro) {
+            super(Request.Method.POST, BASE_URL + caminho, erro);
+            this.token = token;
+            this.sucesso = sucesso;
+            this.corpo = montarCorpo(campo, ficheiro);
+            setShouldCache(false);
+            // enviar uma fotografia com rede fraca demora: mais tempo e, como sempre, sem repetir
+            setRetryPolicy(new DefaultRetryPolicy(TIMEOUT_ENVIO_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT));
+        }
+
+        private byte[] montarCorpo(String campo, Ficheiro ficheiro) {
+            // aspas e mudanças de linha no nome partiam o cabeçalho
+            String nome = ficheiro.nome.replaceAll("[\"\\r\\n\\\\]", "_");
+            String cabecalho = "--" + fronteira + FIM_LINHA
+                    + "Content-Disposition: form-data; name=\"" + campo + "\"; filename=\"" + nome + "\"" + FIM_LINHA
+                    + "Content-Type: " + ficheiro.mime + FIM_LINHA + FIM_LINHA;
+            String fim = FIM_LINHA + "--" + fronteira + "--" + FIM_LINHA;
+            ByteArrayOutputStream saida = new ByteArrayOutputStream(ficheiro.dados.length + 512);
+            saida.write(cabecalho.getBytes(StandardCharsets.UTF_8), 0, cabecalho.getBytes(StandardCharsets.UTF_8).length);
+            saida.write(ficheiro.dados, 0, ficheiro.dados.length);
+            saida.write(fim.getBytes(StandardCharsets.UTF_8), 0, fim.getBytes(StandardCharsets.UTF_8).length);
+            return saida.toByteArray();
+        }
+
+        @Override
+        public String getBodyContentType() {
+            return "multipart/form-data; boundary=" + fronteira;
+        }
+
+        @Override
+        public byte[] getBody() {
+            return corpo;
+        }
+
+        @Override
+        public Map<String, String> getHeaders() {
+            return cabecalhos(token);
+        }
+
+        @Override
+        protected Response<String> parseNetworkResponse(NetworkResponse resposta) {
+            return Response.success(texto(resposta), HttpHeaderParser.parseCacheHeaders(resposta));
+        }
+
+        @Override
+        protected void deliverResponse(String resposta) {
+            sucesso.onResponse(resposta);
         }
     }
 

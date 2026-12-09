@@ -1,16 +1,26 @@
 package com.example.petgesthotel;
 
+import android.content.ActivityNotFoundException;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.os.BundleCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
+import com.example.petgesthotel.api.ApiClient;
+import com.example.petgesthotel.api.ApiErro;
+import com.example.petgesthotel.api.Ficheiro;
 import com.example.petgesthotel.api.Sessao;
+import com.google.android.material.snackbar.Snackbar;
 import com.example.petgesthotel.databinding.FragmentPerfilBinding;
 import com.example.petgesthotel.modelo.User;
 
@@ -25,7 +35,43 @@ public class PerfilFragment extends Fragment {
     private static final String TAG_EU = "eu";
     private static final String TAG_ANIMAIS = "animais";
 
+    private static final String ESTADO_CAMERA = "camera";
+
     private FragmentPerfilBinding binding;
+    /** Endereço da fotografia atual (null: iniciais). */
+    private String avatarUrl;
+    private Uri fotoCamera;
+    private boolean aEnviar;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> escolherFoto =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) {
+                    enviarFoto(uri);
+                }
+            });
+
+    private final ActivityResultLauncher<Uri> tirarFotografia =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), tirada -> {
+                Uri foto = fotoCamera;
+                fotoCamera = null;
+                if (Boolean.TRUE.equals(tirada) && foto != null) {
+                    enviarFoto(foto);
+                }
+            });
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            fotoCamera = BundleCompat.getParcelable(savedInstanceState, ESTADO_CAMERA, Uri.class);
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle estado) {
+        super.onSaveInstanceState(estado);
+        estado.putParcelable(ESTADO_CAMERA, fotoCamera);
+    }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -40,6 +86,8 @@ public class PerfilFragment extends Fragment {
 
         // Até o perfil chegar da API, mostra o nome de utilizador guardado no login
         mostrarCabecalho(Sessao.getUsername(requireContext()), null);
+        mostrarAvatar();
+        binding.avatar.setOnClickListener(v -> opcoesFoto());
 
         FragmentManager fm = getChildFragmentManager();
         if (fm.findFragmentByTag(TAG_EU) == null) {
@@ -80,6 +128,111 @@ public class PerfilFragment extends Fragment {
     void mostrarUtilizador(User user) {
         String nome = user.getProfile() != null ? user.getProfile().getNome() : null;
         mostrarCabecalho(nome != null ? nome : user.getUsername(), user.getEmail());
+        avatarUrl = user.getAvatarUrl();
+        mostrarAvatar();
+    }
+
+    // ---- Fotografia de perfil (api/auth/me/foto). Aqui grava logo, como no site. ----
+
+    private void mostrarAvatar() {
+        if (binding == null) {
+            return;
+        }
+        if (avatarUrl != null) {
+            binding.ivAvatar.setVisibility(View.VISIBLE);
+            ApiClient.getInstance(requireContext()).carregarImagem(avatarUrl, binding.ivAvatar);
+        } else {
+            binding.ivAvatar.setVisibility(View.GONE);
+            binding.ivAvatar.setTag(null);
+            binding.ivAvatar.setImageDrawable(null);
+        }
+    }
+
+    private void opcoesFoto() {
+        if (aEnviar) {
+            return;
+        }
+        FolhaOpcoes folha = new FolhaOpcoes(requireContext(), "Fotografia de perfil")
+                .opcao(R.drawable.ic_photo_camera, "Tirar fotografia", this::abrirCamera)
+                .opcao(R.drawable.ic_photo_library, "Escolher da galeria", () -> escolherFoto.launch(
+                        new PickVisualMediaRequest.Builder()
+                                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                                .build()));
+        if (avatarUrl != null) {
+            folha.opcaoPerigo(R.drawable.ic_delete, "Remover fotografia", this::removerFoto);
+        }
+        folha.mostrar();
+    }
+
+    private void abrirCamera() {
+        fotoCamera = Ficheiros.novaFotoCamera(requireContext(), "perfil");
+        try {
+            tirarFotografia.launch(fotoCamera);
+        } catch (ActivityNotFoundException e) {
+            fotoCamera = null;
+            aviso("Não encontrámos nenhuma app de câmara neste telemóvel.");
+        }
+    }
+
+    private void enviarFoto(Uri uri) {
+        aEnviando(true);
+        Ficheiros.preparar(requireContext(), uri, Ficheiros.LADO_FOTO, new Ficheiros.Pronto() {
+            @Override
+            public void onPronto(Ficheiro foto) {
+                if (!isAdded()) {
+                    return;
+                }
+                ApiClient.getInstance(requireContext()).enviarAvatar(foto, respostaAvatar("Fotografia atualizada."));
+            }
+
+            @Override
+            public void onErro(String mensagem) {
+                aEnviando(false);
+                aviso(mensagem);
+            }
+        });
+    }
+
+    private void removerFoto() {
+        aEnviando(true);
+        ApiClient.getInstance(requireContext()).removerAvatar(respostaAvatar("Fotografia removida."));
+    }
+
+    private ApiClient.Callback<User> respostaAvatar(String mensagem) {
+        return new ApiClient.Callback<User>() {
+            @Override
+            public void onSucesso(User user) {
+                aEnviando(false);
+                mostrarUtilizador(user);
+                aviso(mensagem);
+            }
+
+            @Override
+            public void onErro(ApiErro erro) {
+                aEnviando(false);
+                aviso(erro.mensagem);
+            }
+        };
+    }
+
+    private void aEnviando(boolean sim) {
+        aEnviar = sim;
+        if (binding != null) {
+            binding.pAvatar.setVisibility(sim ? View.VISIBLE : View.GONE);
+            binding.avatar.setAlpha(sim ? 0.7f : 1f);
+        }
+    }
+
+    private void aviso(String mensagem) {
+        if (getView() == null) {
+            return;
+        }
+        Snackbar barra = Snackbar.make(getView(), mensagem, Snackbar.LENGTH_LONG);
+        View nav = requireActivity().findViewById(R.id.bottom_nav);
+        if (nav != null) {
+            barra.setAnchorView(nav);
+        }
+        barra.show();
     }
 
     private void mostrarCabecalho(String nome, String email) {
