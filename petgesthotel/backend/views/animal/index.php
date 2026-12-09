@@ -29,7 +29,25 @@ $this->params['breadcrumbs'][] = $this->title;
         'columns' => [
             ['class' => 'yii\grid\SerialColumn'],
 
-            'id',
+            [
+                'label' => 'Foto',
+                'format' => 'raw',
+                'contentOptions' => ['style' => 'width:70px'],
+                'value' => function (Animal $model) {
+                    if (!$model->foto) {
+                        return Html::tag('span', '<i class="fas fa-paw"></i>', [
+                            'class' => 'd-inline-flex align-items-center justify-content-center rounded-circle bg-light text-muted',
+                            'style' => 'width:48px;height:48px',
+                        ]);
+                    }
+                    return Html::img(['foto', 'id' => $model->id, 'v' => substr($model->foto, 0, 8)], [
+                        'alt' => $model->nome,
+                        'class' => 'rounded-circle',
+                        'style' => 'width:48px;height:48px;object-fit:cover',
+                        'loading' => 'lazy',
+                    ]);
+                },
+            ],
             'nome',
             'data',
             'vacinas:ntext',
