@@ -20,6 +20,9 @@ import org.json.JSONObject;
 
 public class LoginActivity extends ApiActivity {
 
+    /** Posto pelo ApiClient quando a API recusa o token (401): explica porque voltou ao login. */
+    public static final String EXTRA_SESSAO_EXPIRADA = "sessao_expirada";
+
     private ActivityLoginBinding binding;
 
     @Override
@@ -57,6 +60,11 @@ public class LoginActivity extends ApiActivity {
         });
 
         binding.bLogin.setOnClickListener(v -> entrar());
+
+        if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_SESSAO_EXPIRADA, false)) {
+            Snackbar.make(binding.main, "A sua sessão terminou. Inicie sessão outra vez.",
+                    Snackbar.LENGTH_LONG).show();
+        }
 
         // "Concluído" no teclado, no campo da password, também faz login
         binding.etPassword.setOnEditorActionListener((v, actionId, event) -> {

@@ -1,50 +1,88 @@
 package com.example.petgesthotel.modelo;
 
-import java.util.Date;
+import org.json.JSONException;
+import org.json.JSONObject;
 
+/**
+ * Animal tal como vem da API (GET api/animais):
+ * {"id", "nome", "data", "idade", "especie", "id_raca_principal", "id_raca_secundaria",
+ *  "raca", "vacinas", "observacoes", "foto_url"}.
+ *
+ * "idade", "especie", "raca" e "foto_url" são calculados pelo servidor (só leitura).
+ * As datas andam em texto no formato da API, "aaaa-mm-dd".
+ */
 public class Animal {
-    public static int autoincrementId = 1;
-    private int id,id_user,id_raca_principal,id_raca_secundaria;
-    private String nome,vacina,observacoes,foto;
-    private Date data,deleted_at;
 
-    public Animal(int id,String nome,int id_user,int id_raca_principal){
-        this.id = autoincrementId;
-        this.id_user = id_user;
-        this.id_raca_principal = id_raca_principal;
-        this.nome = nome;
+    private int id;
+    private String nome;
+    private String data;
+    private Integer idRacaPrincipal;
+    private Integer idRacaSecundaria;
+    private String vacinas;
+    private String observacoes;
+
+    // só leitura
+    private String idade;
+    private String especie;
+    private String raca;
+    private String fotoUrl;
+
+    public Animal() {
+    }
+
+    public static Animal fromJson(JSONObject json) {
+        Animal a = new Animal();
+        a.id = json.optInt("id");
+        a.nome = Json.texto(json, "nome");
+        a.data = Json.texto(json, "data");
+        a.idRacaPrincipal = Json.inteiro(json, "id_raca_principal");
+        a.idRacaSecundaria = Json.inteiro(json, "id_raca_secundaria");
+        a.vacinas = Json.texto(json, "vacinas");
+        a.observacoes = Json.texto(json, "observacoes");
+        a.idade = Json.texto(json, "idade");
+        a.especie = Json.texto(json, "especie");
+        a.raca = Json.texto(json, "raca");
+        a.fotoUrl = Json.texto(json, "foto_url");
+        return a;
+    }
+
+    /** Corpo do POST/PUT: só os campos que a API deixa alterar (null = campo vazio). */
+    public JSONObject toJson() {
+        JSONObject json = new JSONObject();
+        try {
+            json.put("nome", nome);
+            json.put("data", Json.valor(data));
+            json.put("id_raca_principal", Json.valor(idRacaPrincipal));
+            json.put("id_raca_secundaria", Json.valor(idRacaSecundaria));
+            json.put("vacinas", Json.valor(vacinas));
+            json.put("observacoes", Json.valor(observacoes));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        return json;
+    }
+
+    /** Todos os campos, incluindo os só de leitura: para passar o animal entre ecrãs. */
+    public JSONObject toJsonCompleto() {
+        JSONObject json = toJson();
+        try {
+            json.put("id", id);
+            json.put("idade", Json.valor(idade));
+            json.put("especie", Json.valor(especie));
+            json.put("raca", Json.valor(raca));
+            json.put("foto_url", Json.valor(fotoUrl));
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        return json;
     }
 
     public int getId() {
         return id;
     }
 
-    public void setId(int id) {
-        this.id = id;
-    }
-
-    public int getId_user() {
-        return id_user;
-    }
-
-    public void setId_user(int id_user) {
-        this.id_user = id_user;
-    }
-
-    public int getId_raca_principal() {
-        return id_raca_principal;
-    }
-
-    public void setId_raca_principal(int id_raca_principal) {
-        this.id_raca_principal = id_raca_principal;
-    }
-
-    public int getId_raca_secundaria() {
-        return id_raca_secundaria;
-    }
-
-    public void setId_raca_secundaria(int id_raca_secundaria) {
-        this.id_raca_secundaria = id_raca_secundaria;
+    public boolean isNovo() {
+        return id == 0;
     }
 
     public String getNome() {
@@ -55,12 +93,36 @@ public class Animal {
         this.nome = nome;
     }
 
-    public String getVacina() {
-        return vacina;
+    public String getData() {
+        return data;
     }
 
-    public void setVacina(String vacina) {
-        this.vacina = vacina;
+    public void setData(String data) {
+        this.data = data;
+    }
+
+    public Integer getIdRacaPrincipal() {
+        return idRacaPrincipal;
+    }
+
+    public void setIdRacaPrincipal(Integer idRacaPrincipal) {
+        this.idRacaPrincipal = idRacaPrincipal;
+    }
+
+    public Integer getIdRacaSecundaria() {
+        return idRacaSecundaria;
+    }
+
+    public void setIdRacaSecundaria(Integer idRacaSecundaria) {
+        this.idRacaSecundaria = idRacaSecundaria;
+    }
+
+    public String getVacinas() {
+        return vacinas;
+    }
+
+    public void setVacinas(String vacinas) {
+        this.vacinas = vacinas;
     }
 
     public String getObservacoes() {
@@ -71,27 +133,19 @@ public class Animal {
         this.observacoes = observacoes;
     }
 
-    public String getFoto() {
-        return foto;
+    public String getIdade() {
+        return idade;
     }
 
-    public void setFoto(String foto) {
-        this.foto = foto;
+    public String getEspecie() {
+        return especie;
     }
 
-    public Date getData() {
-        return data;
+    public String getRaca() {
+        return raca;
     }
 
-    public void setData(Date data) {
-        this.data = data;
-    }
-
-    public Date getDeleted_at() {
-        return deleted_at;
-    }
-
-    public void setDeleted_at(Date deleted_at) {
-        this.deleted_at = deleted_at;
+    public String getFotoUrl() {
+        return fotoUrl;
     }
 }

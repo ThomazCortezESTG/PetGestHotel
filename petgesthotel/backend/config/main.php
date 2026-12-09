@@ -48,6 +48,7 @@ return [
                 'POST api/auth/forgot-password' => 'api/auth/forgot-password',
                 'POST api/auth/logout' => 'api/auth/logout',
                 'GET api/auth/me' => 'api/auth/me',
+                'PUT,PATCH api/auth/me' => 'api/auth/update-me',
                 [
                     'class' => \yii\rest\UrlRule::class,
                     'controller' => ['api/animais' => 'api/animal'],
