@@ -1,5 +1,7 @@
 package com.example.petgesthotel.modelo;
 
+import org.json.JSONObject;
+
 import java.util.Date;
 
 public class User {
@@ -14,6 +16,18 @@ public class User {
         this.username = username;
         this.email = email;
         this.password = password;
+    }
+
+    /** Resposta de GET/PUT api/auth/me: os dados da conta e o perfil vêm no mesmo objeto. */
+    public static User fromJson(JSONObject json) {
+        User user = new User(json.optInt("id"), Json.texto(json, "username"),
+                Json.texto(json, "email"), null);
+        user.setProfile(UserProfile.fromJson(json));
+        return user;
+    }
+
+    public int getId() {
+        return id;
     }
 
     public String getUsername() {

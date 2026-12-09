@@ -38,6 +38,12 @@ public class ApiErro {
         return status == 422;
     }
 
+    /** O servidor respondeu 200, mas com algo que a app não percebe (ex.: uma página HTML). */
+    static ApiErro respostaInvalida() {
+        return new ApiErro(200, "O servidor deu uma resposta inesperada. Tente novamente.",
+                Collections.emptyMap());
+    }
+
     static ApiErro de(VolleyError erro) {
         NetworkResponse resposta = erro.networkResponse;
         if (resposta == null) {

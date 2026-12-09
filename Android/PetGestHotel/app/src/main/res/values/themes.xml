@@ -79,4 +79,53 @@
         <item name="strokeWidth">1.5dp</item>
         <item name="cornerRadius">12dp</item>
     </style>
+
+    <!-- ===== Perfil e animais ===== -->
+
+    <!-- Listas de escolha (espécie, raça): o mesmo contorno dos outros campos -->
+    <style name="Widget.PetGest.TextInput.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeColor">@color/pg_teal</item>
+        <item name="hintTextColor">@color/pg_teal_text</item>
+        <item name="boxBackgroundColor">@color/white</item>
+    </style>
+
+    <!-- Abas "Eu" / "Animais": a escolhida fica teal cheia, a outra só com contorno -->
+    <style name="Widget.PetGest.Button.Toggle" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="backgroundTint">@color/toggle_fundo</item>
+        <item name="android:textColor">@color/toggle_texto</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="strokeColor">@color/pg_teal</item>
+        <item name="strokeWidth">1.5dp</item>
+    </style>
+
+    <!-- Botão "Terminar sessão" / "Remover": contorno vermelho, como no site -->
+    <style name="Widget.PetGest.Button.Danger" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/pg_perigo</item>
+        <item name="android:textSize">16sp</item>
+        <item name="strokeColor">@color/pg_perigo</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="iconTint">@color/pg_perigo</item>
+    </style>
+
+    <!-- Título da barra do formulário do animal (mais pequeno do que o dos ecrãs) -->
+    <style name="TextAppearance.PetGest.Toolbar" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/bricolage_grotesque</item>
+        <item name="android:fontFamily">@font/bricolage_grotesque</item>
+        <item name="android:textColor">@color/pg_navy</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Títulos das secções do formulário ("Identificação", "Saúde e cuidados") -->
+    <style name="TextAppearance.PetGest.Section" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/bricolage_grotesque</item>
+        <item name="android:fontFamily">@font/bricolage_grotesque</item>
+        <item name="android:textColor">@color/pg_navy</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>

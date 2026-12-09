@@ -6,6 +6,7 @@ namespace backend\modules\api\controllers;
 
 use backend\modules\api\models\RegisterForm;
 use common\models\User;
+use common\models\UserProfile;
 use frontend\models\PasswordResetRequestForm;
 use Yii;
 use yii\filters\auth\HttpBearerAuth;
@@ -23,6 +24,8 @@ use yii\web\UnauthorizedHttpException;
  *                        (e-mail inválido: 422 [{"field": "email", "message": "..."}])
  * POST api/auth/logout  (com token)                              -> invalida o token
  * GET  api/auth/me      (com token)                              -> dados do utilizador autenticado
+ * PUT  api/auth/me      (com token) {"nome", "telefone", "n_contribuinte", "data_nascimento", "morada"}
+ *                        -> dados atualizados (mesmas regras do perfil no site; inválido: 422)
  */
 class AuthController extends Controller
 {
@@ -44,6 +47,7 @@ class AuthController extends Controller
             'forgot-password' => ['POST'],
             'logout' => ['POST'],
             'me' => ['GET'],
+            'update-me' => ['PUT', 'PATCH'],
         ];
     }
 
@@ -139,6 +143,34 @@ class AuthController extends Controller
         return $this->userData($user);
     }
 
+    /**
+     * Cria (primeira vez) ou edita o perfil, com as mesmas regras do PerfilController do site.
+     * O e-mail e o nome de utilizador não se mudam aqui.
+     */
+    public function actionUpdateMe(): array|UserProfile
+    {
+        /** @var User $user */
+        $user = Yii::$app->user->identity;
+        $profile = $user->userProfile ?? new UserProfile(['user_id' => $user->id]);
+        $profile->scenario = UserProfile::SCENARIO_CLIENTE;
+
+        // só estes campos: o user_id e o avatar nunca vêm do pedido
+        $dados = array_intersect_key(
+            Yii::$app->request->getBodyParams(),
+            array_flip(['nome', 'telefone', 'n_contribuinte', 'data_nascimento', 'morada'])
+        );
+        // a app manda "" num campo vazio: na BD fica NULL, como no site
+        $profile->setAttributes(array_map(static fn ($v) => $v === '' ? null : $v, $dados));
+        $profile->user_id = $user->id;
+
+        if (!$profile->save()) {
+            return $profile; // o serializer transforma-o em 422 com os erros por campo
+        }
+
+        $user->populateRelation('userProfile', $profile);
+        return $this->userData($user);
+    }
+
     private function userData(User $user): array
     {
         $profile = $user->userProfile;
@@ -149,6 +181,10 @@ class AuthController extends Controller
             'nome' => $profile?->nome,
             'telefone' => $profile?->telefone,
             'morada' => $profile?->morada,
+            'n_contribuinte' => $profile?->n_contribuinte,
+            'data_nascimento' => $profile?->data_nascimento,
+            // sem nome e telefone o site não deixa reservar
+            'perfil_completo' => $profile !== null && $profile->isComplete(),
             // tópico MQTT das notificações deste utilizador (ver api/notificacoes)
             'mqtt_topic' => \common\models\Notificacao::topico($user->id),
         ];

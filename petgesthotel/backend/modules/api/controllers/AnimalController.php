@@ -11,10 +11,8 @@ use Yii;
 use yii\data\ActiveDataProvider;
 use yii\filters\auth\HttpBearerAuth;
 use yii\rest\ActiveController;
-use yii\web\ConflictHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
-use yii\web\ServerErrorHttpException;
 
 /**
  * Animais do utilizador autenticado. Nunca mostra nem altera animais de outras pessoas
@@ -24,7 +22,7 @@ use yii\web\ServerErrorHttpException;
  * GET    api/animais/{id}                    -> um animal (aceita ?expand=documentos)
  * POST   api/animais                         -> criar
  * PUT    api/animais/{id}                    -> editar
- * DELETE api/animais/{id}                    -> apagar (409 se já tiver reservas)
+ * DELETE api/animais/{id}                    -> remover (arquiva se já tiver reservas, como no site)
  * GET    api/animais/{id}/documentos         -> master-detail: o animal e os seus documentos de vacinas
  * GET    api/animais/{id}/documentos/{doc}   -> ficheiro do documento (PDF ou imagem)
  * GET    api/animais/{id}/foto               -> fotografia do animal
@@ -76,22 +74,15 @@ class AnimalController extends ActiveController
         }
     }
 
+    /**
+     * Igual ao "Remover" do site: um animal que já esteve numa reserva é arquivado
+     * (as reservas e as faturas precisam dele), os outros são apagados de vez.
+     * Em ambos os casos deixa de aparecer na lista.
+     */
     public function actionDelete($id): void
     {
         $model = $this->findAnimal($id);
-
-        // Um animal com reservas não pode ser apagado: as reservas e as faturas precisam dele
-        $temReservas = (new \yii\db\Query())
-            ->from('{{%booking_animal_quarto}}')
-            ->where(['id_animal' => $model->id])
-            ->exists();
-        if ($temReservas) {
-            throw new ConflictHttpException($model->nome . ' já tem reservas, por isso não pode ser removido.');
-        }
-
-        if ($model->delete() === false) {
-            throw new ServerErrorHttpException('Não foi possível remover o animal.');
-        }
+        $model->removerOuArquivar();
 
         Yii::$app->getResponse()->setStatusCode(204);
     }
