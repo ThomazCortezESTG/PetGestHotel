@@ -540,4 +540,15 @@ class Booking extends \yii\db\ActiveRecord
             ChatStorage::delete($nome);
         }
     }
+
+    //Funcao para verificar se o user fez um booking e qual booking fez
+    public function getAvaliacao()
+    {
+        return $this->hasOne(Avaliacao::class, ['id_booking' => 'id']);
+    }
+
+    public function podeSerAvaliada(): bool
+    {
+        return $this->status === self::STATUS_CONCLUIDA && $this->avaliacao === null;
+    }
 }
