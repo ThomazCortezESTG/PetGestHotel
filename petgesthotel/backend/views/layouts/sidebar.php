@@ -37,7 +37,7 @@ use yii\helpers\Url;
                                     'icon' => 'users',
                                     'url' => ['/user/index'],
                                 // igual à regra do UserController: só quem tem gerirUsers
-                                    'visible' => Yii::$app->user->can('gerirUsers'),
+                                    'visible' => Yii::$app->user->can('admin') || Yii::$app->user->can('gerirUsers'),
                             ],
                             [
                                     'label' => 'Animais',
