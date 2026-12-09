@@ -9,6 +9,9 @@ use common\models\Animal;
 use common\models\ServicosExtras;
 use common\models\BookingAnimalQuarto;
 use common\models\BookingAnimalServico;
+use common\models\Fatura;
+use common\components\Stripe;
+use yii\helpers\Url;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -39,6 +42,7 @@ class BookingController extends Controller
                         ['allow' => true, 'actions' => ['update'], 'roles' => ['editOwnBooking']],
                         ['allow' => true, 'actions' => ['cancelar'], 'roles' => ['cancelOwnBooking']],
                         ['allow' => true, 'actions' => ['index', 'view'], 'roles' => ['viewOwnBooking']],
+                        ['allow' => true, 'actions' => ['pagar', 'pagamento'], 'roles' => ['payBooking']],
                     ],
                     'roles' => ['admin','colaborador'],
                 ],
@@ -46,6 +50,7 @@ class BookingController extends Controller
                     'class' => VerbFilter::className(),
                     'actions' => [
                         'cancelar' => ['POST'],
+                        'pagar' => ['POST'],
                     ],
                 ],
             ]
@@ -85,8 +90,13 @@ class BookingController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+        // pagou online mas fechou o separador antes de voltar ao site: confirma-se agora
+        if (Stripe::sincronizar($model) instanceof Fatura) {
+            Yii::$app->session->setFlash('success', 'Pagamento confirmado. A fatura já está disponível.');
+        }
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
         ]);
     }
 
@@ -96,6 +106,16 @@ class BookingController extends Controller
      */
     public function actionCreate()
     {
+        // RF-FO-25: sem perfil completo não se reserva. Depois de o completar, volta aqui (com as datas).
+        $profile = Yii::$app->user->identity->userProfile;
+        if ($profile === null || !$profile->isComplete()) {
+            Yii::$app->user->setReturnUrl(Yii::$app->request->url);
+            Yii::$app->session->setFlash('info', 'Antes de reservar, complete o seu perfil: a equipa precisa de o poder contactar.');
+            return $this->redirect(['/perfil/update']);
+        }
+        // já chegou à reserva: o "voltar para onde ia" do login não deve ficar para a próxima vez
+        Yii::$app->session->remove(Yii::$app->user->returnUrlParam);
+
         $model = new Booking();
         $escolhas = [];
 
@@ -111,6 +131,21 @@ class BookingController extends Controller
             }
         } else {
             $model->loadDefaultValues();
+            // datas vindas do formulário rápido (página inicial / landing): ?entrada=AAAA-MM-DD&saida=AAAA-MM-DD
+            $data = static fn ($v): ?string => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) !== false ? $v : null;
+            $entrada = $data($this->request->get('entrada'));
+            $saida = $data($this->request->get('saida'));
+            if ($entrada !== null && $entrada >= date('Y-m-d')) {
+                $model->datainicio = $entrada;
+                if ($saida !== null && $saida > $entrada) {
+                    $model->datafim = $saida;
+                }
+            }
+            // ?tipo=cao|gato (landing): se só há um animal dessa espécie, já vem escolhido
+            $tipo = ['cao' => 'Cão', 'gato' => 'Gato'][(string) $this->request->get('tipo')] ?? null;
+            if ($tipo !== null) {
+                $escolhas = $this->preEscolha($tipo, $model);
+            }
         }
 
         return $this->render('create', $this->dadosFormulario($model, $escolhas));
@@ -167,6 +202,65 @@ class BookingController extends Controller
             Yii::$app->session->setFlash('success', 'Reserva cancelada.');
         } else {
             Yii::$app->session->setFlash('error', $model->getFirstError('status'));
+        }
+        return $this->redirect(['view', 'id' => $model->id]);
+    }
+
+    /**
+     * Pagamento online: leva o cliente para a página de pagamento do Stripe (ver common\components\Stripe).
+     */
+    public function actionPagar($id)
+    {
+        $model = $this->findModel($id);
+        // já tinha pago numa sessão anterior?
+        $r = Stripe::sincronizar($model);
+        if ($r !== null || !$model->podeSerPaga()) {
+            return $this->resultadoPagamento($model, $r);
+        }
+        if (!Stripe::configurado()) {
+            Yii::$app->session->setFlash('error', 'O pagamento online não está disponível. Pode pagar no hotel.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        // o Stripe troca {CHECKOUT_SESSION_ID} pelo id da sessão (por isso não pode ir codificado no URL)
+        $sucesso = Url::to(['pagamento', 'id' => $model->id], true);
+        $sucesso .= (str_contains($sucesso, '?') ? '&' : '?') . 'session_id={CHECKOUT_SESSION_ID}';
+        $cancelar = Url::to(['view', 'id' => $model->id], true);
+        try {
+            return $this->redirect(Stripe::urlPagamento($model, $sucesso, $cancelar));
+        } catch (\RuntimeException $e) {
+            Yii::error($e->getMessage(), __METHOD__);
+            Yii::$app->session->setFlash('error', 'Não foi possível abrir o pagamento online. Tente de novo daqui a pouco ou pague no hotel.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+    }
+
+    /**
+     * Regresso do Stripe depois de pagar. Não se confia neste pedido: pergunta-se ao Stripe se a sessão
+     * guardada na reserva foi paga (o session_id do URL só confirma que é a mesma sessão).
+     */
+    public function actionPagamento($id, $session_id = null)
+    {
+        $model = $this->findModel($id);
+        if ($model->fatura === null && $session_id !== null && $session_id !== $model->stripe_session_id) {
+            Yii::$app->session->setFlash('error', 'Não encontrámos este pagamento. Se foi cobrado, contacte o hotel.');
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+        return $this->resultadoPagamento($model, Stripe::sincronizar($model));
+    }
+
+    /** Mensagem e destino depois de tentar confirmar um pagamento online. */
+    private function resultadoPagamento(Booking $model, Fatura|string|null $r)
+    {
+        if ($r instanceof Fatura || $model->fatura !== null) {
+            $f = $r instanceof Fatura ? $r : $model->fatura;
+            Yii::$app->session->setFlash('success', 'Pagamento recebido. Obrigado! A fatura ' . $f->numeroCompleto . ' já está disponível.');
+        } elseif (is_string($r)) {
+            Yii::$app->session->setFlash('error', $r);
+        } elseif (!$model->podeSerPaga()) {
+            Yii::$app->session->setFlash('error', 'Esta reserva não pode ser paga agora.');
+        } else {
+            Yii::$app->session->setFlash('info', 'O pagamento ainda não foi concluído.');
         }
         return $this->redirect(['view', 'id' => $model->id]);
     }
@@ -238,8 +332,19 @@ class BookingController extends Controller
             }
 
             // o mesmo animal não pode estar em duas estadias ao mesmo tempo
+            // (trancar primeiro: com um duplo clique, o segundo pedido espera e já vê a reserva do primeiro)
+            Booking::bloquearAnimais(array_keys($datasAnimal));
             if ($conflitos = Booking::sobreposicoes($datasAnimal, $nova ? null : (int) $model->id)) {
                 throw new \DomainException(implode(' ', $conflitos));
+            }
+
+            // há lugar nesse quarto em todas as noites? (RF-FO-06)
+            $pedidos = [];
+            foreach ($vem as $idAnimal => $e) {
+                $pedidos[] = [(int) $e['quarto'], $datasAnimal[$idAnimal][0], $datasAnimal[$idAnimal][1]];
+            }
+            if ($semLugar = Quarto::semLugar($pedidos, $nova ? null : (int) $model->id)) {
+                throw new \DomainException($semLugar . ' Escolha outro quarto ou outras datas.');
             }
 
             if (!$model->save(false)) {
@@ -295,9 +400,33 @@ class BookingController extends Controller
         }
     }
 
+    /**
+     * Se o cliente tem exatamente um animal da espécie pedida, deixa-o escolhido no quarto mais barato com lugar.
+     */
+    private function preEscolha(string $especie, Booking $model): array
+    {
+        $doTipo = array_values(array_filter(
+            Animal::find()->with('racaPrincipal')->where(['id_user' => Yii::$app->user->id])->all(),
+            static fn (Animal $a) => $a->getEspecie() === $especie
+        ));
+        if (count($doTipo) !== 1) {
+            return [];
+        }
+        $livres = $model->datainicio && $model->datafim ? Quarto::lugaresLivres($model->datainicio, $model->datafim) : [];
+        foreach (Quarto::find()->orderBy(['preco' => SORT_ASC])->all() as $q) {
+            if ($livres === [] || ($livres[(int) $q->id] ?? 0) > 0) {
+                return [(int) $doTipo[0]->id => ['quarto' => (int) $q->id, 'servicos' => [], 'proprias' => false, 'inicio' => null, 'fim' => null]];
+            }
+        }
+        return [];
+    }
+
     private function dadosFormulario(Booking $model, array $escolhas): array
     {
+        $temDatas = $model->datainicio && $model->datafim && $model->datafim > $model->datainicio;
         return [
+            // lugares livres por quarto nas datas escolhidas (sem contar a própria reserva, ao alterar)
+            'livres'   => $temDatas ? Quarto::lugaresLivres($model->datainicio, $model->datafim, $model->isNewRecord ? null : (int) $model->id) : null,
             'model'    => $model,
             'quartos'  => Quarto::find()->orderBy(['preco' => SORT_ASC])->all(),
             'animais'  => Animal::find()->with(['racaPrincipal', 'racaSecundaria'])->where(['id_user' => Yii::$app->user->id])->orderBy(['nome' => SORT_ASC])->all(),

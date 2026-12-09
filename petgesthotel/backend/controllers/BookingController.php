@@ -6,6 +6,8 @@ namespace backend\controllers;
 
 use common\models\Booking;
 use common\models\Conversa;
+use common\models\Fatura;
+use common\models\Historico;
 use Yii;
 use yii\data\ActiveDataProvider;
 use yii\filters\AccessControl;
@@ -42,6 +44,9 @@ class BookingController extends Controller
                     ['allow' => true, 'actions' => ['rejeitar'], 'roles' => ['rejectBooking']],
                     ['allow' => true, 'actions' => ['checkin'], 'roles' => ['checkIn']],
                     ['allow' => true, 'actions' => ['checkout'], 'roles' => ['checkOut']],
+                    ['allow' => true, 'actions' => ['pagar'], 'roles' => ['createInvoice']],
+                    ['allow' => true, 'actions' => ['atividade'], 'roles' => ['createHistorico']],
+                    ['allow' => true, 'actions' => ['apagar-atividade'], 'roles' => ['deleteHistorico']],
                 ],
             ],
             'verbs' => [
@@ -51,6 +56,9 @@ class BookingController extends Controller
                     'rejeitar' => ['POST'],
                     'checkin' => ['POST'],
                     'checkout' => ['POST'],
+                    'pagar' => ['POST'],
+                    'atividade' => ['POST'],
+                    'apagar-atividade' => ['POST'],
                 ],
             ],
         ];
@@ -84,6 +92,8 @@ class BookingController extends Controller
     public function actionView(int $id)
     {
         $booking = $this->findBooking($id);
+        // o cliente pode ter pago online sem voltar ao site: confirma-se no Stripe
+        \common\components\Stripe::sincronizar($booking);
         $podeEscolher = Yii::$app->user->can('assignChat');
 
         return $this->render('view', [
@@ -143,6 +153,77 @@ class BookingController extends Controller
     }
 
     /**
+     * Regista o pagamento da reserva no hotel (terminal, MB WAY, numerário...) e emite a fatura-recibo.
+     * O cliente é avisado e passa a ver a fatura no site.
+     */
+    public function actionPagar(int $id): Response
+    {
+        $booking = $this->findBooking($id);
+        $metodo = (string) Yii::$app->request->post('metodo', '');
+        if (!isset(Fatura::metodos()[$metodo])) {
+            Yii::$app->session->setFlash('error', 'Escolha como o cliente pagou.');
+            return $this->redirect(['view', 'id' => $booking->id]);
+        }
+
+        $r = Fatura::emitir($booking, $metodo, (int) Yii::$app->user->id);
+        if ($r instanceof Fatura) {
+            Yii::$app->session->setFlash('success', 'Pagamento registado. Fatura ' . $r->numeroCompleto . ' emitida; o cliente já a pode ver.');
+        } else {
+            Yii::$app->session->setFlash('error', $r);
+        }
+        return $this->redirect(['view', 'id' => $booking->id]);
+    }
+
+    /**
+     * Regista uma atividade no diário da estadia (comeu, passeou...). O dono recebe uma notificação.
+     * POST: id_booking_animal, tipo, nota (opcional).
+     */
+    public function actionAtividade(int $id): Response
+    {
+        $booking = $this->findBooking($id);
+        $idBaq = (int) Yii::$app->request->post('id_booking_animal');
+        $baq = null;
+        foreach ($booking->bookingAnimalQuartos as $l) {
+            if ((int) $l->id === $idBaq) {
+                $baq = $l;
+            }
+        }
+        if ($baq === null) {
+            throw new NotFoundHttpException('Este animal não faz parte da reserva.');
+        }
+        $baq->populateRelation('booking', $booking);
+
+        $h = new Historico([
+            'id_booking_animal' => $baq->id,
+            'tipo' => (string) Yii::$app->request->post('tipo'),
+            'descricao' => (string) Yii::$app->request->post('nota', ''),
+            'id_colaborador' => (int) Yii::$app->user->id,
+        ]);
+        $h->populateRelation('bookingAnimal', $baq);
+
+        if ($h->save()) {
+            Yii::$app->session->setFlash('success', 'Registado: ' . $h->frase($baq->animal->nome) . '. O dono foi avisado.');
+        } else {
+            $erros = $h->getFirstErrors();
+            Yii::$app->session->setFlash('error', reset($erros) ?: 'Não foi possível registar a atividade.');
+        }
+        return $this->redirect(['view', 'id' => $booking->id, '#' => 'diario']);
+    }
+
+    /** Apaga uma entrada do diário registada por engano. */
+    public function actionApagarAtividade(int $id): Response
+    {
+        $h = Historico::find()->with('bookingAnimal')->where(['id' => $id])->one();
+        if ($h === null) {
+            throw new NotFoundHttpException('Este registo não existe.');
+        }
+        $idBooking = (int) $h->bookingAnimal->id_booking;
+        $h->delete();
+        Yii::$app->session->setFlash('success', 'Registo apagado.');
+        return $this->redirect(['view', 'id' => $idBooking, '#' => 'diario']);
+    }
+
+    /**
      * Para o dropdown de responsável: [id => "Ana Silva (2 ativas)"], com quem aceita em primeiro.
      */
     private function colaboradoresComCarga(): array
@@ -163,7 +244,7 @@ class BookingController extends Controller
     private function findBooking(int $id): Booking
     {
         $booking = Booking::find()
-            ->with(['user.userProfile', 'bookingAnimalQuartos.animal', 'bookingAnimalQuartos.quarto', 'bookingAnimalQuartos.servicos', 'conversa.colaborador.userProfile'])
+            ->with(['user.userProfile', 'bookingAnimalQuartos.animal', 'bookingAnimalQuartos.quarto', 'bookingAnimalQuartos.servicos', 'conversa.colaborador.userProfile', 'fatura'])
             ->where(['id' => $id])
             ->one();
         if ($booking === null) {

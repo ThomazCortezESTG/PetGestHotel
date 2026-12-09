@@ -79,6 +79,7 @@
             var r = fs.querySelector('input[type="radio"]:checked');
             var vem = !!(r && r.value !== '');
             fs.classList.toggle('is-on', vem);
+            mostrarQuarto(fs, vem ? r.value : null);
 
             // datas próprias: limitadas às da reserva e, por omissão, iguais a elas
             var proprias = fs.querySelector('[data-bk-proprias]');
@@ -120,9 +121,107 @@
         totais.forEach(function (el) { el.textContent = euro.format(datasOk ? total : 0); });
     }
 
-    form.addEventListener('change', atualizar);
+    // ---------- lugares livres por quarto nas datas escolhidas (RF-FO-06) ----------
+    // O servidor volta a verificar ao guardar; isto só avisa antes.
+    var urlLivres = form.getAttribute('data-bk-disponibilidade');
+    var pedidoLivres = 0;
+    var temporizador = null;
+
+    function textoLivres(n) {
+        if (n <= 0) { return 'Esgotado nestas datas'; }
+        if (n === 1) { return 'Último lugar'; }
+        if (n <= 5) { return 'Últimos ' + n + ' lugares'; }
+        return '';
+    }
+
+    function mostrarLivres(livres) {
+        form.querySelectorAll('[data-bk-room]').forEach(function (label) {
+            var n = livres ? livres[label.getAttribute('data-bk-room')] : undefined;
+            var input = label.querySelector('input');
+            var cheio = n !== undefined && n <= 0 && !input.checked;
+            input.disabled = cheio;
+            label.classList.toggle('is-full', cheio);
+            label.querySelector('[data-bk-livres]').textContent = n === undefined ? '' : textoLivres(n);
+        });
+    }
+
+    function atualizarLivres() {
+        if (!urlLivres) { return; }
+        if (!inicio.value || !fim.value || noitesEntre(inicio.value, fim.value) < 1) {
+            mostrarLivres(null);
+            return;
+        }
+        var este = ++pedidoLivres;
+        var url = urlLivres + (urlLivres.indexOf('?') === -1 ? '?' : '&')
+            + 'entrada=' + encodeURIComponent(inicio.value) + '&saida=' + encodeURIComponent(fim.value);
+        fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (dados) {
+                if (este !== pedidoLivres || !dados) { return; } // chegou uma resposta mais recente
+                var livres = {};
+                dados.quartos.forEach(function (q) { livres[q.id] = q.livres; });
+                mostrarLivres(livres);
+            })
+            .catch(function () { /* sem rede: o servidor verifica ao guardar */ });
+    }
+
+    function datasMudaram() {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(atualizarLivres, 250);
+    }
+
+    form.addEventListener('change', function (e) {
+        atualizar();
+        if (e.target === inicio || e.target === fim) { datasMudaram(); }
+    });
     form.addEventListener('input', function (e) {
         if (e.target.type === 'date') { atualizar(); }
+        if (e.target === inicio || e.target === fim) { datasMudaram(); }
     });
+    // como é o quarto: mostra o escolhido; ao passar o rato por outro, mostra esse enquanto lá estiver
+    function mostrarQuarto(fs, id) {
+        fs.querySelectorAll('[data-bk-quarto]').forEach(function (q) {
+            q.classList.toggle('is-active', q.getAttribute('data-bk-quarto') === id);
+        });
+    }
+    form.querySelectorAll('[data-bk-animal]').forEach(function (fs) {
+        fs.querySelectorAll('[data-bk-room]').forEach(function (label) {
+            label.addEventListener('mouseenter', function () {
+                if (fs.classList.contains('is-on')) { mostrarQuarto(fs, label.getAttribute('data-bk-room')); }
+            });
+        });
+        var grelha = fs.querySelector('.pg-bk-rooms');
+        if (grelha) {
+            grelha.addEventListener('mouseleave', function () {
+                var r = fs.querySelector('input[type="radio"]:checked');
+                mostrarQuarto(fs, r && r.value !== '' ? r.value : null);
+            });
+        }
+    });
+
+    // um só envio: um duplo clique não manda dois pedidos iguais (o servidor também o impede)
+    var enviar = form.querySelector('[type="submit"]');
+    var enviado = false;
+    function aEnviar(e) {
+        if (enviado) {
+            if (e) { e.preventDefault(); }
+            return false;
+        }
+        enviado = true;
+        if (enviar) { enviar.disabled = true; enviar.setAttribute('aria-busy', 'true'); }
+        return true;
+    }
+    if (window.jQuery) {
+        // ActiveForm: só depois de a validação no browser passar
+        window.jQuery(form).on('beforeSubmit', function () { return aEnviar(); });
+    } else {
+        form.addEventListener('submit', aEnviar);
+    }
+    // ao voltar atrás (cache do browser) o botão volta a funcionar
+    window.addEventListener('pageshow', function () {
+        enviado = false;
+        if (enviar) { enviar.disabled = false; enviar.removeAttribute('aria-busy'); }
+    });
+
     atualizar();
 }());

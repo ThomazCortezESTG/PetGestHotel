@@ -43,9 +43,12 @@ return [
             'showScriptName' => false,
             'rules' => [
                 // ---- API (app móvel) ----
+                'POST api/auth/register' => 'api/auth/register',
                 'POST api/auth/login' => 'api/auth/login',
+                'POST api/auth/forgot-password' => 'api/auth/forgot-password',
                 'POST api/auth/logout' => 'api/auth/logout',
                 'GET api/auth/me' => 'api/auth/me',
+                'PUT,PATCH api/auth/me' => 'api/auth/update-me',
                 [
                     'class' => \yii\rest\UrlRule::class,
                     'controller' => ['api/animais' => 'api/animal'],
@@ -94,6 +97,16 @@ return [
             [
                 'actions' => ['login', 'error'],
                 'allow' => true,
+            ],
+            // ferramentas de desenvolvimento (gii/debug): só o admin
+            [
+                'allow' => true,
+                'controllers' => ['gii/*', 'debug/*'],
+                'roles' => ['admin'],
+            ],
+            [
+                'allow' => false,
+                'controllers' => ['gii/*', 'debug/*'],
             ],
             [
                 'allow' => true,

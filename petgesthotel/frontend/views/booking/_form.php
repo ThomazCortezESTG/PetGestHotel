@@ -17,6 +17,7 @@ declare(strict_types=1);
  * @var common\models\Animal[] $animais
  * @var common\models\ServicosExtras[] $servicos
  * @var array $escolhas [id_animal => ['quarto', 'servicos', 'proprias', 'inicio', 'fim']]
+ * @var array|null $livres [id_quarto => lugares livres nas datas] (null = ainda sem datas). O booking.js atualiza ao mudar as datas.
  */
 
 use yii\bootstrap5\ActiveForm;
@@ -31,6 +32,21 @@ if ($isNew && empty($model->datainicio)) {
 $fmtPreco = static fn ($v): string => number_format((float) $v, 2, ',', ' ') . ' €';
 // se só há um animal, já vem escolhido (no quarto mais barato)
 $soUmAnimal = count($animais) === 1 && $escolhas === [] && $isNew;
+// quarto pré-escolhido nesse caso: o mais barato que ainda tem lugar
+$quartoInicial = '';
+foreach ($quartos as $q) {
+    if ($livres === null || ($livres[(int) $q->id] ?? 0) > 0) {
+        $quartoInicial = (string) $q->id;
+        break;
+    }
+}
+// "Esgotado" / "Últimos 3 lugares" / nada (há muitos)
+$textoLivres = static fn (?int $n): string => match (true) {
+    $n === null => '',
+    $n <= 0 => 'Esgotado nestas datas',
+    $n <= 5 => ($n === 1 ? 'Último lugar' : 'Últimos ' . $n . ' lugares'),
+    default => '',
+};
 ?>
 
 <?php if ($animais === []): ?>
@@ -48,7 +64,12 @@ $soUmAnimal = count($animais) === 1 && $escolhas === [] && $isNew;
 
 <?php $form = ActiveForm::begin([
     'id' => 'form-booking',
-    'options' => ['class' => 'pg-acct__form pg-bk-form', 'novalidate' => true, 'data-booking-form' => true],
+    'options' => [
+        'class' => 'pg-acct__form pg-bk-form',
+        'novalidate' => true,
+        'data-booking-form' => true,
+        'data-bk-disponibilidade' => Url::to(['/site/disponibilidade', 'ignorar' => $isNew ? null : $model->id]),
+    ],
 ]); ?>
 
     <div class="pg-acct__group" role="group" aria-labelledby="h-datas">
@@ -73,7 +94,7 @@ $soUmAnimal = count($animais) === 1 && $escolhas === [] && $isNew;
             <?php foreach ($animais as $animal):
                 $id = (int) $animal->id;
                 $e = $escolhas[$id] ?? [];
-                $escolhido = (string) ($e['quarto'] ?? ($soUmAnimal ? ($quartos[0]->id ?? '') : ''));
+                $escolhido = (string) ($e['quarto'] ?? ($soUmAnimal ? $quartoInicial : ''));
                 $servEscolhidos = array_map('intval', $e['servicos'] ?? []);
                 $proprias = !empty($e['proprias']);
             ?>
@@ -92,17 +113,49 @@ $soUmAnimal = count($animais) === 1 && $escolhas === [] && $isNew;
                             <span class="pg-bk-room__name">Não vem</span>
                             <span class="pg-bk-room__price">desta vez</span>
                         </label>
-                        <?php foreach ($quartos as $q): ?>
-                            <label class="pg-bk-room">
-                                <input type="radio" name="quartos[<?= $id ?>]" value="<?= $q->id ?>" data-preco="<?= Html::encode((string) $q->preco) ?>" data-quarto="<?= Html::encode(ucfirst($q->categoria)) ?>"<?= $escolhido === (string) $q->id ? ' checked' : '' ?>>
-                                <span class="pg-bk-room__name"><?= Html::encode(ucfirst($q->categoria)) ?></span>
+                        <?php foreach ($quartos as $q):
+                            $n = $livres === null ? null : (int) ($livres[(int) $q->id] ?? 0);
+                            $esgotado = $n !== null && $n <= 0 && $escolhido !== (string) $q->id;
+                            $ap = $q->getApresentacao();
+                        ?>
+                            <label class="pg-bk-room<?= $esgotado ? ' is-full' : '' ?>" data-bk-room="<?= $q->id ?>">
+                                <input type="radio" name="quartos[<?= $id ?>]" value="<?= $q->id ?>" data-preco="<?= Html::encode((string) $q->preco) ?>" data-quarto="<?= Html::encode($ap['nome']) ?>"<?= $escolhido === (string) $q->id ? ' checked' : '' ?><?= $esgotado ? ' disabled' : '' ?>>
+                                <span class="pg-bk-room__name"><?= Html::encode($ap['nome']) ?></span>
+                                <?php if ($ap['resumo']): ?><span class="pg-bk-room__kind"><?= Html::encode($ap['resumo']) ?></span><?php endif; ?>
                                 <span class="pg-bk-room__price"><?= $fmtPreco($q->preco) ?> <small>/ noite</small></span>
+                                <span class="pg-bk-room__left" data-bk-livres aria-live="polite"><?= Html::encode($textoLivres($n)) ?></span>
                             </label>
                         <?php endforeach; ?>
                     </div>
 
                     <?php // só aparece quando o animal vem (classe is-on, posta pelo booking.js) ?>
                     <div class="pg-bk-animal__more">
+                        <?php // o quarto escolhido (ou o que está debaixo do rato), com foto e o que inclui ?>
+                        <div class="pg-bk-quartos" data-bk-quartos>
+                            <?php foreach ($quartos as $q): $ap = $q->getApresentacao(); $foto = $q->foto($animal->getEspecie()); ?>
+                                <figure class="pg-bk-quarto<?= $escolhido === (string) $q->id ? ' is-active' : '' ?>" data-bk-quarto="<?= $q->id ?>">
+                                    <?php if ($foto !== null): ?>
+                                        <img class="pg-bk-quarto__img" src="<?= Url::to('@web/' . $foto[0]) ?>" alt="<?= Html::encode($foto[1]) ?>" loading="lazy" decoding="async">
+                                    <?php else: ?>
+                                        <span class="pg-bk-quarto__img pg-bk-quarto__img--none" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+                                        </span>
+                                    <?php endif; ?>
+                                    <figcaption class="pg-bk-quarto__body">
+                                        <strong class="pg-bk-quarto__name">
+                                            <?= Html::encode($ap['nome']) ?><?php if ($ap['resumo']): ?> <span>· <?= Html::encode($ap['resumo']) ?></span><?php endif; ?>
+                                        </strong>
+                                        <?php if ($ap['texto']): ?><p class="pg-bk-quarto__text"><?= Html::encode($ap['texto']) ?></p><?php endif; ?>
+                                        <?php if ($ap['inclui']): ?>
+                                            <ul class="pg-bk-quarto__list">
+                                                <?php foreach ($ap['inclui'] as $item): ?><li><?= Html::encode($item) ?></li><?php endforeach; ?>
+                                            </ul>
+                                        <?php endif; ?>
+                                    </figcaption>
+                                </figure>
+                            <?php endforeach; ?>
+                        </div>
+
                         <fieldset class="pg-bk-extras">
                             <legend class="pg-bk-extras__title">Serviços extra para <?= Html::encode($animal->nome) ?> <span class="pg-acct__optional">opcional</span></legend>
                             <div class="pg-bk-extras__list">

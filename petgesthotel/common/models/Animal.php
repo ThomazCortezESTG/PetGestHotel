@@ -17,6 +17,7 @@ use yii\behaviors\BlameableBehavior;
  * @property int|null $id_raca_principal
  * @property int|null $id_raca_secundaria
  * @property string|null $foto nome do ficheiro na pasta "animal.path" (sem regra: só o PetController o altera)
+ * @property string|null $deleted_at data em que foi arquivado (soft delete), null se estiver ativo
  *
  * @property AnimalDocumento[] $documentos documentos de vacinas
  *
@@ -34,6 +35,28 @@ class Animal extends \yii\db\ActiveRecord
     public static function tableName()
     {
         return 'animal';
+    }
+
+    /**
+     * Por defeito só devolve animais ativos (não arquivados), mesmo com ->where() depois.
+     * Afeta findOne(), findAll(), GridView, etc. As relações vindas de reservas/faturas
+     * (ex.: $bookingAnimalQuarto->animal) continuam a encontrar o animal arquivado.
+     *
+     * @return AnimalQuery
+     */
+    public static function find()
+    {
+        return new AnimalQuery(static::class);
+    }
+
+    /**
+     * Inclui os animais arquivados.
+     *
+     * @return AnimalQuery
+     */
+    public static function findWithDeleted()
+    {
+        return static::find()->withDeleted();
     }
 
     /**
@@ -69,7 +92,24 @@ class Animal extends \yii\db\ActiveRecord
             [['id_raca_secundaria'], 'compare', 'compareAttribute' => 'id_raca_principal', 'operator' => '!=', 'message' => 'A raça secundária tem de ser diferente da principal.'],
             [['id_raca_principal'], 'exist', 'skipOnError' => true, 'targetClass' => Raca::class, 'targetAttribute' => ['id_raca_principal' => 'id']],
             [['id_raca_secundaria'], 'exist', 'skipOnError' => true, 'targetClass' => Raca::class, 'targetAttribute' => ['id_raca_secundaria' => 'id']],
+            // Um cruzamento é sempre dentro da mesma espécie (cão com cão, gato com gato)
+            [['id_raca_secundaria'], 'validateMesmaEspecie', 'skipOnError' => true],
         ];
+    }
+
+    /**
+     * A raça secundária tem de ser do mesmo tipo (Cão, Gato, Outros) que a principal.
+     */
+    public function validateMesmaEspecie(string $attribute): void
+    {
+        if ($this->hasErrors('id_raca_principal')) {
+            return;
+        }
+        $principal = Raca::findOne($this->id_raca_principal);
+        $secundaria = Raca::findOne($this->$attribute);
+        if ($principal !== null && $secundaria !== null && $principal->tipo !== $secundaria->tipo) {
+            $this->addError($attribute, 'A raça secundária tem de ser da mesma espécie que a principal.');
+        }
     }
 
     /**
@@ -136,6 +176,59 @@ class Animal extends \yii\db\ActiveRecord
         return $this->foto ? \yii\helpers\Url::to(['/pet/foto', 'id' => $this->id, 'v' => substr($this->foto, 0, 8)]) : null;
     }
 
+    // ------------------------------------------------------------------
+    // Soft delete / hard delete
+    // ------------------------------------------------------------------
+
+    /**
+     * O animal já esteve (ou está) em alguma reserva?
+     */
+    public function temReservas(): bool
+    {
+        return $this->getBookingAnimalQuartos()->exists();
+    }
+
+    /**
+     * Arquiva o animal: a linha mantém-se na BD (reservas, faturas e histórico precisam dela),
+     * mas deixa de aparecer em Animal::find().
+     */
+    public function softDelete(): int|false
+    {
+        return $this->updateAttributes(['deleted_at' => date('Y-m-d H:i:s')]);
+    }
+
+    /**
+     * Repõe um animal arquivado.
+     */
+    public function restore(): int|false
+    {
+        return $this->updateAttributes(['deleted_at' => null]);
+    }
+
+    /**
+     * Se o animal já esteve numa reserva, arquiva-o (soft delete);
+     * caso contrário, apaga-o definitivamente (hard delete).
+     *
+     * @return string 'soft' ou 'hard'
+     */
+    public function removerOuArquivar(): string
+    {
+        if ($this->temReservas()) {
+            $this->softDelete();
+            return 'soft';
+        }
+
+        try {
+            // hard delete: o beforeDelete/afterDelete limpam foto e documentos do disco
+            $this->delete();
+            return 'hard';
+        } catch (\yii\db\IntegrityException $e) {
+            // outra tabela ainda referencia o animal: arquiva em vez de falhar
+            $this->softDelete();
+            return 'soft';
+        }
+    }
+
     /** Ficheiros a apagar do disco depois de o animal ser apagado da base de dados. */
     private array $ficheirosParaApagar = [];
 
@@ -159,6 +252,10 @@ class Animal extends \yii\db\ActiveRecord
             \common\components\PetStorage::delete($nome);
         }
     }
+
+    // ------------------------------------------------------------------
+    // Apresentação
+    // ------------------------------------------------------------------
 
     /**
      * Espécie, a partir da raça principal ("Cão", "Gato", "Outros"), ou null sem raça.

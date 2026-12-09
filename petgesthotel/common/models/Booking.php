@@ -24,11 +24,13 @@ use Yii;
  * @property string|null $status
  * @property string|null $motivo_rejeicao preenchido pelo hotel ao rejeitar
  * @property int $id_user
+ * @property string|null $stripe_session_id última sessão de pagamento online (ver common\components\Stripe)
  *
  * @property BookingAnimalQuarto[] $bookingAnimalQuartos
  * @property User $user
  * @property Animal[] $animais
  * @property Conversa|null $conversa
+ * @property Fatura|null $fatura
  * @property-read int $noites
  */
 class Booking extends \yii\db\ActiveRecord
@@ -200,6 +202,75 @@ class Booking extends \yii\db\ActiveRecord
         return self::sobreposicoes($animais, $this->id);
     }
 
+    /**
+     * Tranca as linhas destes animais até ao fim da transação (SELECT ... FOR UPDATE).
+     * Dois pedidos ao mesmo tempo para o mesmo animal (ex.: duplo clique em "Enviar") esperam um pelo outro,
+     * por isso o segundo já vê a reserva do primeiro quando verifica as sobreposições.
+     * Tem de ser chamado dentro de uma transação.
+     */
+    public static function bloquearAnimais(array $ids): void
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        if ($ids === []) {
+            return;
+        }
+        $db = Yii::$app->db;
+        $q = (new \yii\db\Query())->select('id')->from(Animal::tableName())->where(['id' => $ids])->orderBy(['id' => SORT_ASC]);
+        [$sql, $params] = $db->getQueryBuilder()->build($q);
+        $db->createCommand($sql . ' FOR UPDATE', $params)->queryColumn();
+    }
+
+    /**
+     * Animais desta reserva que ainda estão no hotel noutra reserva (em curso, sem check-out).
+     *
+     * @return array [id_animal => 'A Luna ainda está no hotel (reserva #17). Faça primeiro o check-out dessa estadia.']
+     */
+    public function animaisNoHotelNoutra(): array
+    {
+        $ids = array_map(static fn ($l) => (int) $l->id_animal, $this->bookingAnimalQuartos);
+        if ($ids === []) {
+            return [];
+        }
+        $linhas = (new \yii\db\Query())
+            ->select(['baq.id_animal', 'a.nome', 'b.id'])
+            ->from(['baq' => BookingAnimalQuarto::tableName()])
+            ->innerJoin(['b' => self::tableName()], 'b.id = baq.id_booking')
+            ->innerJoin(['a' => Animal::tableName()], 'a.id = baq.id_animal')
+            ->where(['baq.id_animal' => $ids, 'b.status' => self::STATUS_EM_CURSO])
+            ->andWhere(['<>', 'b.id', (int) $this->id])
+            ->all();
+
+        $noHotel = [];
+        foreach ($linhas as $l) {
+            $noHotel[$l['id_animal']] ??= $l['nome'] . ' ainda está no hotel (reserva #' . $l['id']
+                . '). Faça primeiro o check-out dessa estadia.';
+        }
+        return $noHotel;
+    }
+
+    /**
+     * Corre $passo numa transação com os animais da reserva trancados e o estado lido de novo da BD
+     * (assim dois colaboradores a aceitar ou a fazer check-in ao mesmo tempo não passam os dois).
+     */
+    private function comAnimaisBloqueados(callable $passo): bool
+    {
+        $t = Yii::$app->db->beginTransaction();
+        try {
+            self::bloquearAnimais(array_map(static fn ($l) => (int) $l->id_animal, $this->bookingAnimalQuartos));
+            $estado = self::find()->select('status')->where(['id' => $this->id])->scalar();
+            if ($estado !== false) {
+                $this->status = $estado;
+                $this->setOldAttribute('status', $estado);
+            }
+            $ok = (bool) $passo();
+            $ok ? $t->commit() : $t->rollBack();
+            return $ok;
+        } catch (\Throwable $e) {
+            $t->rollBack();
+            throw $e;
+        }
+    }
+
     // ===================================================================== chat (não apagar)
 
     /**
@@ -253,16 +324,24 @@ class Booking extends \yii\db\ActiveRecord
             $this->addError('status', 'O responsável tem de ser um colaborador ativo.');
             return false;
         }
-        // o mesmo animal não pode estar em duas estadias ao mesmo tempo
-        if ($conflitos = $this->sobreposicoesComOutras()) {
-            $this->addError('status', 'Não pode aceitar: ' . implode(' ', $conflitos));
-            return false;
-        }
-        if (!$this->mudarEstado(self::STATUS_CONFIRMADA)) {
-            return false;
-        }
-        $this->confirmadaPor = $idColaborador;
-        return $this->save(false, ['status']);
+        return $this->comAnimaisBloqueados(function () use ($idColaborador): bool {
+            // o mesmo animal não pode estar em duas estadias ao mesmo tempo
+            if ($conflitos = $this->sobreposicoesComOutras()) {
+                $this->addError('status', 'Não pode aceitar: ' . implode(' ', $conflitos));
+                return false;
+            }
+            // capacidade (RF-FO-06): os pendentes não ocupam lugar, por isso volta a verificar-se ao aceitar
+            $pedidos = array_map(static fn ($l) => [(int) $l->id_quarto, $l->getEntrada(), $l->getSaida()], $this->bookingAnimalQuartos);
+            if ($semLugar = Quarto::semLugar($pedidos, (int) $this->id)) {
+                $this->addError('status', 'Não pode aceitar: ' . $semLugar);
+                return false;
+            }
+            if (!$this->mudarEstado(self::STATUS_CONFIRMADA)) {
+                return false;
+            }
+            $this->confirmadaPor = $idColaborador;
+            return $this->save(false, ['status']);
+        });
     }
 
     public function rejeitar(string $motivo): bool
@@ -288,10 +367,33 @@ class Booking extends \yii\db\ActiveRecord
         return $this->status === self::STATUS_PENDENTE;
     }
 
-    /** O cliente pode cancelar até ao check-in. */
+    /**
+     * O cliente pode cancelar até ao check-in, se ainda não pagou
+     * (depois de paga, o cancelamento e o reembolso tratam-se com o hotel).
+     */
     public function podeSerCanceladaPeloCliente(): bool
     {
-        return in_array($this->status, [self::STATUS_PENDENTE, self::STATUS_CONFIRMADA], true);
+        return in_array($this->status, [self::STATUS_PENDENTE, self::STATUS_CONFIRMADA], true)
+            && $this->fatura === null;
+    }
+
+    // ===================================================================== pagamento e fatura
+
+    /**
+     * Fatura-recibo da reserva (existe a partir do pagamento).
+     *
+     * @return \yii\db\ActiveQuery
+     */
+    public function getFatura()
+    {
+        return $this->hasOne(Fatura::class, ['id_booking' => 'id']);
+    }
+
+    /** Paga-se depois de o hotel aceitar (até ao fim da estadia) e só uma vez. */
+    public function podeSerPaga(): bool
+    {
+        return in_array($this->status, [self::STATUS_CONFIRMADA, self::STATUS_EM_CURSO, self::STATUS_CONCLUIDA], true)
+            && $this->fatura === null;
     }
 
     /**
@@ -299,6 +401,10 @@ class Booking extends \yii\db\ActiveRecord
      */
     public function cancelar(): bool
     {
+        if ($this->fatura !== null) {
+            $this->addError('status', 'Esta reserva já está paga. Para a cancelar, fale com o hotel.');
+            return false;
+        }
         if (!$this->podeSerCanceladaPeloCliente()) {
             $this->addError('status', 'Uma reserva ' . mb_strtolower($this->getStatusLabel()) . ' já não pode ser cancelada.');
             return false;
@@ -321,10 +427,19 @@ class Booking extends \yii\db\ActiveRecord
         return max(1, (int) (new \DateTime($this->datainicio))->diff(new \DateTime($this->datafim))->days);
     }
 
-    /** O animal chegou ao hotel. */
+    /**
+     * O animal chegou ao hotel. Não pode estar já "no hotel" noutra reserva:
+     * se a estadia anterior não teve check-out, faz-se esse primeiro.
+     */
     public function checkIn(): bool
     {
-        return $this->mudarEstado(self::STATUS_EM_CURSO) && $this->save(false, ['status']);
+        return $this->comAnimaisBloqueados(function (): bool {
+            if ($noHotel = $this->animaisNoHotelNoutra()) {
+                $this->addError('status', 'Não pode fazer check-in: ' . implode(' ', $noHotel));
+                return false;
+            }
+            return $this->mudarEstado(self::STATUS_EM_CURSO) && $this->save(false, ['status']);
+        });
     }
 
     /** O animal foi para casa: a estadia termina e o chat fica só para leitura. */

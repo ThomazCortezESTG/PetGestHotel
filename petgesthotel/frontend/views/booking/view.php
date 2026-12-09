@@ -9,6 +9,7 @@ declare(strict_types=1);
  * @var common\models\Booking $model
  */
 
+use common\components\Stripe;
 use common\models\Booking;
 use common\models\Conversa;
 use frontend\assets\BookingAsset;
@@ -114,6 +115,17 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                 </a>
             <?php endif; ?>
 
+            <?php // ---------- diário da estadia (o que a equipa registou) ---------- ?>
+            <?php if (in_array($model->status, [Booking::STATUS_EM_CURSO, Booking::STATUS_CONCLUIDA], true)): ?>
+                <div class="pg-acct__group pg-bk-diary-group" role="group" aria-labelledby="h-diario" id="diario">
+                    <div class="pg-acct__group-head">
+                        <h2 id="h-diario">Diário da estadia</h2>
+                        <p>Refeições, passeios e medicação, registados pela equipa.</p>
+                    </div>
+                    <?= $this->render('_diario', ['booking' => $model]) ?>
+                </div>
+            <?php endif; ?>
+
             <?php // ---------- animais ---------- ?>
             <div class="pg-acct__group" role="group" aria-labelledby="h-animais">
                 <div class="pg-acct__group-head"><h2 id="h-animais">Animais</h2><p>Quem fica no hotel e em que quarto.</p></div>
@@ -126,7 +138,7 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                             <div>
                                 <a class="pg-bk-guest__name" href="<?= Url::to(['/pet/view', 'id' => $a->id]) ?>"><?= Html::encode($a->nome) ?></a>
                                 <p class="pg-bk-guest__room">
-                                    Quarto <?= Html::encode(ucfirst((string) ($l->quarto->categoria ?? ''))) ?>
+                                    Quarto <?= Html::encode((string) ($l->quarto?->getNome() ?? '')) ?>
                                     <?php if ($l->temDatasProprias()): ?>
                                         <span class="pg-bk-guest__dates"><?= $datasAnimal($l) ?> · <?= $l->getNoites() ?> <?= $l->getNoites() === 1 ? 'noite' : 'noites' ?></span>
                                     <?php endif; ?>
@@ -147,7 +159,7 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                     <ul>
                         <?php foreach ($linhas as $l): $n = $l->getNoites(); ?>
                             <li>
-                                <span><?= Html::encode($l->animal->nome) ?> · Quarto <?= Html::encode(ucfirst((string) ($l->quarto->categoria ?? ''))) ?>
+                                <span><?= Html::encode($l->animal->nome) ?> · Quarto <?= Html::encode((string) ($l->quarto?->getNome() ?? '')) ?>
                                     <small><?= $euro($l->quarto->preco ?? 0) ?> × <?= $n ?> <?= $n === 1 ? 'noite' : 'noites' ?><?= $l->temDatasProprias() ? ' (' . $datasAnimal($l) . ')' : '' ?></small></span>
                                 <span><?= $euro(($l->quarto->preco ?? 0) * $n) ?></span>
                             </li>
@@ -160,6 +172,29 @@ $datasAnimal = static fn ($l): string => $fmt->asDate($l->getEntrada(), 'd MMM')
                         <?php endforeach; ?>
                     </ul>
                     <p class="pg-bk-bill__total"><span>Total</span><strong><?= $euro($model->preco ?? 0) ?></strong></p>
+                    <?php if ($model->fatura !== null): ?>
+                        <p class="pg-bk-bill__paid">
+                            <span>Pago em <?= $fmt->asDate($model->fatura->data_emissao, 'd MMM yyyy') ?> · <?= Html::encode($model->fatura->getMetodoLabel()) ?></span>
+                            <a href="<?= Url::to(['/fatura/view', 'id' => $model->fatura->id]) ?>" target="_blank" rel="noopener">Fatura <?= Html::encode($model->fatura->numeroCompleto) ?></a>
+                        </p>
+                    <?php elseif ($model->podeSerPaga()): ?>
+                        <?php if (Stripe::configurado() && Yii::$app->user->can('payBooking')): ?>
+                            <div class="pg-bk-pay">
+                                <?= Html::beginForm(['pagar', 'id' => $model->id], 'post') ?>
+                                    <button type="submit" class="pg-btn pg-btn--primary pg-bk-pay__btn">
+                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+                                        Pagar online · <?= $euro($model->preco ?? 0) ?>
+                                    </button>
+                                <?= Html::endForm() ?>
+                                <p class="pg-bk-pay__note">
+                                    Pagamento seguro com cartão, na página do Stripe. Também pode pagar no hotel (cartão, MB WAY ou numerário).
+                                    A fatura fica disponível em Faturas.
+                                </p>
+                            </div>
+                        <?php else: ?>
+                            <p class="pg-bk-bill__due">Por pagar. Paga no hotel (cartão, MB WAY ou numerário) e a fatura fica disponível em Faturas.</p>
+                        <?php endif; ?>
+                    <?php endif; ?>
                 </div>
             </div>
 

@@ -7,6 +7,7 @@ use backend\models\AnimalSearch;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
+use yii\filters\AccessControl;
 
 /**
  * AnimalController implements the CRUD actions for Animal model.
@@ -21,6 +22,14 @@ class AnimalController extends Controller
         return array_merge(
             parent::behaviors(),
             [
+                'access' => [
+                    'class' => AccessControl::class,
+                    'rules' => [
+                        ['allow' => true, 'actions' => ['index', 'view'], 'roles' => ['viewAnimal']],
+                        // não há permissão própria para gerir animais no backend: só o admin
+                        ['allow' => true, 'actions' => ['create', 'update', 'delete'], 'roles' => ['admin']],
+                    ],
+                ],
                 'verbs' => [
                     'class' => VerbFilter::className(),
                     'actions' => [

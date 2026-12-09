@@ -7,7 +7,12 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var common\models\User $user */
 
-$resetLink = Yii::$app->urlManager->createAbsoluteUrl(['site/reset-password', 'token' => $user->password_reset_token]);
+// A página da password nova é do frontend. Quando o pedido vem da API (backend, app Android),
+// o urlManager do backend dava um link para o backend, por isso aí usa o urlManagerFrontend.
+$resetRoute = ['site/reset-password', 'token' => $user->password_reset_token];
+$resetLink = Yii::$app->id === 'app-frontend' || !Yii::$app->has('urlManagerFrontend')
+    ? Yii::$app->urlManager->createAbsoluteUrl($resetRoute)
+    : Yii::$app->urlManagerFrontend->createAbsoluteUrl($resetRoute);
 $minutes = (int) (Yii::$app->params['user.passwordResetTokenExpire'] / 60);
 ?>
 <div class="password-reset">

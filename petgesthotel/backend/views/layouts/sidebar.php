@@ -36,14 +36,20 @@ use yii\helpers\Url;
                                     'label' => 'Utilizadores',
                                     'icon' => 'users',
                                     'url' => ['/user/index'],
-                                    // o UserController só deixa entrar admins (um colaborador recebia "acesso negado")
-                                    'visible' => Yii::$app->user->can('admin'),
+                                    // igual à regra do UserController: só quem tem gerirUsers
+                                    'visible' => Yii::$app->user->can('gerirUsers'),
                             ],
                             [
                                     'label' => 'Animais',
                                     'icon' => 'paw',
                                     'url' => ['/animal/index'],
-                                    'visible' => Yii::$app->user->can('admin') || Yii::$app->user->can('colaborador'),
+                                    'visible' => Yii::$app->user->can('admin') || Yii::$app->user->can('viewAnimal'),
+                            ],
+                            [
+                                    'label' => 'Serviços Extras',
+                                    'icon' => 'concierge-bell',
+                                    'url' => ['/servicos-extras/index'],
+                                    'visible' => Yii::$app->user->can('manageServicoExtra'),
                             ],
                             (function () {
                                 $pendentes = Yii::$app->user->can('viewBooking')
@@ -69,6 +75,13 @@ use yii\helpers\Url;
                                     'visible' => Yii::$app->user->can('colaborador'),
                                 ];
                             })(),
+                            [
+                                    'label' => 'Faturas',
+                                    'icon' => 'file-invoice',
+                                    'url' => ['/fatura/index'],
+                                    'active' => Yii::$app->controller->id === 'fatura',
+                                    'visible' => Yii::$app->user->can('createInvoice'),
+                            ],
                         // Podes adicionar aqui as próximas secções do PetGestHotel (Animais, Quartos, Reservas, etc.)
 
                             ['label' => 'FERRAMENTAS DEV', 'header' => true, 'visible' => Yii::$app->user->can('admin'),],
