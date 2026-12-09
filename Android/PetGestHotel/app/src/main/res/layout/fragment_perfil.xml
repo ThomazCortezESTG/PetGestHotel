@@ -14,24 +14,70 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
+        android:clipChildren="false"
         android:orientation="horizontal"
         android:paddingHorizontal="24dp"
         android:paddingTop="20dp">
 
-        <!-- Iniciais do nome, como o avatar do site quando não há fotografia -->
-        <TextView
-            android:id="@+id/tvIniciais"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:background="@drawable/bg_circulo"
-            android:backgroundTint="@color/pg_teal_soft"
-            android:fontFamily="@font/bricolage_grotesque"
-            android:gravity="center"
-            android:importantForAccessibility="no"
-            android:textColor="@color/pg_teal_dark"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            tools:text="PB" />
+        <!-- Fotografia de perfil. Sem fotografia: as iniciais, como o avatar do site.
+             Tocar abre as opções (câmara, galeria, remover). -->
+        <FrameLayout
+            android:id="@+id/avatar"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:clipChildren="false"
+            android:clickable="true"
+            android:contentDescription="Alterar a fotografia de perfil"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless">
+
+            <TextView
+                android:id="@+id/tvIniciais"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_circulo"
+                android:backgroundTint="@color/pg_teal_soft"
+                android:fontFamily="@font/bricolage_grotesque"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:textColor="@color/pg_teal_dark"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                tools:text="PB" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Full" />
+
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/pAvatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:indicatorColor="@color/pg_teal"
+                app:indicatorSize="60dp"
+                app:trackThickness="3dp" />
+
+            <!-- distintivo da câmara, para se perceber que dá para mudar
+                 (um pouco para fora do círculo, para não tapar as iniciais) -->
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="-6dp"
+                android:background="@drawable/bg_circulo"
+                android:backgroundTint="@color/pg_teal"
+                android:importantForAccessibility="no"
+                android:padding="5dp"
+                android:src="@drawable/ic_photo_camera"
+                app:tint="@color/white" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"

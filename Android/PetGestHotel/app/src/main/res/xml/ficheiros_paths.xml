@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pastas que o FileProvider pode partilhar com outras apps (ver Ficheiros.java):
+     a câmara grava aqui a fotografia tirada, e os documentos descarregados abrem-se daqui. -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+    <cache-path name="documentos" path="documentos/" />
+</paths>

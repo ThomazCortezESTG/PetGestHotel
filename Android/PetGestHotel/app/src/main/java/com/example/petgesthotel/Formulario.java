@@ -22,23 +22,27 @@ final class Formulario {
     static void limparErroAoEscrever(TextInputLayout... campos) {
         for (TextInputLayout til : campos) {
             EditText campo = til.getEditText();
-            if (campo == null) {
-                continue;
+            if (campo != null) {
+                aoEscrever(campo, () -> til.setError(null));
             }
-            campo.addTextChangedListener(new TextWatcher() {
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                }
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    til.setError(null);
-                }
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                }
-            });
         }
+    }
+
+    /** Corre a ação sempre que o texto do campo muda. */
+    static void aoEscrever(EditText campo, Runnable acao) {
+        campo.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                acao.run();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
     }
 }
