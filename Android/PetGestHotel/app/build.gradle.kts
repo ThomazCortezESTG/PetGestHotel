@@ -43,6 +43,8 @@ dependencies {
     implementation(libs.material)
     // pedidos HTTP à API do PetGestHotel
     implementation(libs.volley)
+    // avisos do chat em tempo real (Mosquitto, porta 1883)
+    implementation(libs.paho.mqtt)
     implementation(libs.navigation.fragment.ktx)
     implementation(libs.navigation.ui.ktx)
     testImplementation(libs.junit)
