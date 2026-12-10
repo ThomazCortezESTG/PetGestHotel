@@ -7,6 +7,9 @@ declare(strict_types=1);
  * Usa o layout "landing" (definido no SiteController::actionIndex).
  *
  * @var yii\web\View $this
+ * @var common\models\Avaliacao[] $avaliacoes
+ * @var int $totalAvaliacoes
+ * @var float $mediaAvaliacoes
  */
 
 use yii\helpers\Html;
@@ -14,9 +17,13 @@ use yii\helpers\Url;
 
 $this->title = 'PetGestHotel | Hotel para animais';
 
+$avaliacoes = $avaliacoes ?? [];
+$totalAvaliacoes = $totalAvaliacoes ?? 0;
+$mediaAvaliacoes = $mediaAvaliacoes ?? 0.0;
+
 // Ícones SVG reutilizados (decorativos: aria-hidden)
 $svg = static fn(string $paths, int $size = 28): string =>
-    '<svg class="pg-icon" viewBox="0 0 24 24" width="' . $size . '" height="' . $size . '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths . '</svg>';
+        '<svg class="pg-icon" viewBox="0 0 24 24" width="' . $size . '" height="' . $size . '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths . '</svg>';
 
 $iconCalendar = $svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>');
 $iconCamera   = $svg('<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.3"/>');
@@ -27,45 +34,45 @@ $iconSend     = $svg('<path d="M5 12h13M13 6l6 6-6 6"/>', 20);
 $paw = '<svg viewBox="0 0 32 32" width="18" height="18" fill="#FFFFFF" aria-hidden="true"><ellipse cx="16" cy="21" rx="7" ry="5.5"/><circle cx="7.5" cy="14" r="2.8"/><circle cx="13" cy="9" r="2.8"/><circle cx="19" cy="9" r="2.8"/><circle cx="24.5" cy="14" r="2.8"/></svg>';
 
 $faq = [
-    'Aceitam cães e gatos?' =>
-        'Sim, os dois. Os gatos ficam numa zona própria, sossegada e separada dos cães, com arranhadores e esconderijos.',
-    'Preciso de ter conta para reservar?' =>
-        'Sim. Criar conta é rápido: regista os seus dados, adiciona os seus animais e só depois escolhe as datas.',
-    'Posso cancelar uma reserva?' =>
-        'Pode cancelar na página da reserva, no site ou na app. Sem custos até 48 horas antes da data de entrada.',
-    'Como sei como está o meu animal?' =>
-        'Pergunte no chat e a equipa responde com mensagens, fotos e vídeos. O histórico recente fica sempre na sua conta.',
-    'Posso registar mais do que um animal?' =>
-        'Sim. Cada animal tem o seu perfil, que pode editar sempre que for preciso.',
+        'Aceitam cães e gatos?' =>
+                'Sim, os dois. Os gatos ficam numa zona própria, sossegada e separada dos cães, com arranhadores e esconderijos.',
+        'Preciso de ter conta para reservar?' =>
+                'Sim. Criar conta é rápido: regista os seus dados, adiciona os seus animais e só depois escolhe as datas.',
+        'Posso cancelar uma reserva?' =>
+                'Pode cancelar na página da reserva, no site ou na app. Sem custos até 48 horas antes da data de entrada.',
+        'Como sei como está o meu animal?' =>
+                'Pergunte no chat e a equipa responde com mensagens, fotos e vídeos. O histórico recente fica sempre na sua conta.',
+        'Posso registar mais do que um animal?' =>
+                'Sim. Cada animal tem o seu perfil, que pode editar sempre que for preciso.',
 ];
 
 // Serviços: a foto de cada um fica em web/images/servicos/ (quadrada, 1:1).
 // Enquanto o ficheiro não existir, aparece um fundo com o nome do ficheiro esperado.
 $servicos = [
-    'alojamento' => [
-        'titulo' => 'Alojamento',
-        'texto' => 'Quartos tranquilos e limpos, com uma zona só para gatos, longe do barulho dos cães.',
-        'foto' => 'alojamento.jpg',
-        'alt' => 'Cão borzoi deitado numa cama grande num quarto do hotel',
-    ],
-    'creche' => [
-        'titulo' => 'Creche de dia',
-        'texto' => 'Para os dias em que precisa de sair e não quer deixá-lo sozinho em casa.',
-        'foto' => 'creche.jpg',
-        'alt' => 'Cuidadora a brincar com gatos na sala de dia, com prateleiras e túneis',
-    ],
-    'passeios' => [
-        'titulo' => 'Brincadeira e passeios',
-        'texto' => 'Passeios ao ar livre para os cães, brinquedos e arranhadores para os gatos.',
-        'foto' => 'brincadeira.jpg',
-        'alt' => 'Cuidador a passear um golden retriever num caminho entre pinheiros',
-    ],
-    'cuidados' => [
-        'titulo' => 'Cuidados especiais',
-        'texto' => 'Medicação e dietas indicadas na ficha do animal, sem ter de repetir nada.',
-        'foto' => 'cuidados.jpg',
-        'alt' => 'Cuidadora a acompanhar a refeição de um cão sénior, com a ficha na mão',
-    ],
+        'alojamento' => [
+                'titulo' => 'Alojamento',
+                'texto' => 'Quartos tranquilos e limpos, com uma zona só para gatos, longe do barulho dos cães.',
+                'foto' => 'alojamento.jpg',
+                'alt' => 'Cão borzoi deitado numa cama grande num quarto do hotel',
+        ],
+        'creche' => [
+                'titulo' => 'Creche de dia',
+                'texto' => 'Para os dias em que precisa de sair e não quer deixá-lo sozinho em casa.',
+                'foto' => 'creche.jpg',
+                'alt' => 'Cuidadora a brincar com gatos na sala de dia, com prateleiras e túneis',
+        ],
+        'passeios' => [
+                'titulo' => 'Brincadeira e passeios',
+                'texto' => 'Passeios ao ar livre para os cães, brinquedos e arranhadores para os gatos.',
+                'foto' => 'brincadeira.jpg',
+                'alt' => 'Cuidador a passear um golden retriever num caminho entre pinheiros',
+        ],
+        'cuidados' => [
+                'titulo' => 'Cuidados especiais',
+                'texto' => 'Medicação e dietas indicadas na ficha do animal, sem ter de repetir nada.',
+                'foto' => 'cuidados.jpg',
+                'alt' => 'Cuidadora a acompanhar a refeição de um cão sénior, com a ficha na mão',
+        ],
 ];
 ?>
 
@@ -153,7 +160,7 @@ $servicos = [
                         <span class="pg-services__placeholder">images/servicos/<?= Html::encode($servico['foto']) ?></span>
                     <?php endif; ?>
                 </figure>
-            <?php $primeiro = false; endforeach; ?>
+                <?php $primeiro = false; endforeach; ?>
         </div>
 
         <div class="pg-services__list">
@@ -164,7 +171,7 @@ $servicos = [
                         <span class="pg-service__title"><?= Html::encode($servico['titulo']) ?></span>
                         <span class="pg-service__text"><?= Html::encode($servico['texto']) ?></span>
                     </button>
-                <?php $primeiro = false; endforeach; ?>
+                    <?php $primeiro = false; endforeach; ?>
             </div>
         </div>
     </div>
@@ -225,18 +232,143 @@ $servicos = [
     </div>
 </section>
 
+<!-- ============ AVALIAÇÕES ============ -->
+<?php if (!empty($avaliacoes)): ?>
+    <style>
+        .pg-reviews-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 1rem;
+            margin-bottom: 2.25rem;
+        }
+        .pg-reviews-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.55rem 1rem;
+            border-radius: 999px;
+            background: #fef3c7;
+            color: #92400e;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        .pg-reviews-badge span {
+            font-weight: 400;
+            opacity: 0.85;
+        }
+        .pg-reviews-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.25rem;
+        }
+        @media (max-width: 900px) {
+            .pg-reviews-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 600px) {
+            .pg-reviews-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .pg-review-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-radius: 18px;
+            padding: 1.4rem;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+        }
+        .pg-review-card__top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.85rem;
+        }
+        .pg-review-card__stars {
+            color: #f59e0b;
+            font-size: 1.15rem;
+            letter-spacing: 1px;
+        }
+        .pg-review-card__date {
+            font-size: 0.82rem;
+            color: #64748b;
+        }
+        .pg-review-card__text {
+            margin: 0 0 1.25rem;
+            line-height: 1.55;
+            color: #1e293b;
+            flex-grow: 1;
+        }
+        .pg-review-card__author {
+            padding-top: 0.85rem;
+            border-top: 1px solid rgba(0, 0, 0, 0.07);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+    </style>
+
+    <section class="pg-section pg-section--tint" id="avaliacoes" aria-labelledby="avaliacoes-title">
+        <div class="pg-container">
+            <div class="pg-reviews-head" data-reveal>
+                <div>
+                    <h2 class="pg-title" id="avaliacoes-title">O que dizem os nossos clientes</h2>
+                    <p class="pg-lead">Experiências reais de estadias no PetGestHotel.</p>
+                </div>
+                <div class="pg-reviews-badge">
+                    ★ <?= number_format($mediaAvaliacoes, 1, ',', '.') ?> / 5
+                    <span>(<?= $totalAvaliacoes ?> <?= $totalAvaliacoes === 1 ? 'avaliação' : 'avaliações' ?>)</span>
+                </div>
+            </div>
+
+            <div class="pg-reviews-grid" data-reveal-group>
+                <?php foreach ($avaliacoes as $avaliacao): ?>
+                    <article class="pg-review-card" data-reveal>
+                        <div>
+                            <div class="pg-review-card__top">
+                            <span class="pg-review-card__stars" aria-label="<?= (int) $avaliacao->classificacao ?> de 5 estrelas">
+                                <?= str_repeat('★', (int) $avaliacao->classificacao) . str_repeat('☆', 5 - (int) $avaliacao->classificacao) ?>
+                            </span>
+                                <time class="pg-review-card__date">
+                                    <?= Yii::$app->formatter->asDate($avaliacao->created_at, 'dd/MM/yyyy') ?>
+                                </time>
+                            </div>
+
+                            <p class="pg-review-card__text">
+                                <?php if (!empty($avaliacao->comentario)): ?>
+                                    "<?= Html::encode($avaliacao->comentario) ?>"
+                                <?php else: ?>
+                                    <em>Estadia avaliada com <?= (int) $avaliacao->classificacao ?> estrelas.</em>
+                                <?php endif; ?>
+                            </p>
+                        </div>
+
+                        <div class="pg-review-card__author">
+                            <?= Html::encode($avaliacao->user->username ?? 'Cliente PetGestHotel') ?>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+<?php endif; ?>
+
 <!-- ============ CTA FINAL (só para visitantes) ============ -->
 <?php if (Yii::$app->user->isGuest): ?>
-<section class="pg-cta" aria-labelledby="cta-title">
-    <div class="pg-container pg-cta__inner" data-reveal="zoom">
-        <div class="pg-cta__text">
-            <h2 class="pg-title" id="cta-title">Reserve as próximas férias do seu animal</h2>
-            <p class="pg-lead">Crie a conta, adicione o seu animal e escolha as datas.</p>
+    <section class="pg-cta" aria-labelledby="cta-title">
+        <div class="pg-container pg-cta__inner" data-reveal="zoom">
+            <div class="pg-cta__text">
+                <h2 class="pg-title" id="cta-title">Reserve as próximas férias do seu animal</h2>
+                <p class="pg-lead">Crie a conta, adicione o seu animal e escolha as datas.</p>
+            </div>
+            <div class="pg-cta__actions">
+                <a class="pg-btn pg-btn--primary" href="<?= Url::to(['/site/signup']) ?>">Criar conta</a>
+                <a class="pg-btn pg-btn--light" href="<?= Url::to(['/site/login']) ?>">Já tenho conta</a>
+            </div>
         </div>
-        <div class="pg-cta__actions">
-            <a class="pg-btn pg-btn--primary" href="<?= Url::to(['/site/signup']) ?>">Criar conta</a>
-            <a class="pg-btn pg-btn--light" href="<?= Url::to(['/site/login']) ?>">Já tenho conta</a>
-        </div>
-    </div>
-</section>
+    </section>
 <?php endif; ?>

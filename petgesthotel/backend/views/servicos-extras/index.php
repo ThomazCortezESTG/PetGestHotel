@@ -10,12 +10,10 @@ use yii\grid\GridView;
 /** @var backend\models\ServicosExtrasSearch $searchModel */
 /** @var yii\data\ActiveDataProvider $dataProvider */
 
-$this->title = 'Servicos Extras';
+$this->title = 'Serviços Extras';
 $this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="servicos-extras-index">
-
-    <h1><?= Html::encode($this->title) ?></h1>
 
     <p>
         <?= Html::a('Create Servicos Extras', ['create'], ['class' => 'btn btn-success']) ?>
@@ -37,10 +35,9 @@ $this->params['breadcrumbs'][] = $this->title;
                 'class' => ActionColumn::className(),
                 'urlCreator' => function ($action, ServicosExtras $model, $key, $index, $column) {
                     return Url::toRoute([$action, 'id' => $model->id]);
-                 }
+                }
             ],
         ],
     ]); ?>
-
 
 </div>

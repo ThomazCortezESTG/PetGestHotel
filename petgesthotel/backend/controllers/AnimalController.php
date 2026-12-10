@@ -2,10 +2,13 @@
 
 namespace backend\controllers;
 
+use common\components\PetStorage;
 use common\models\Animal;
 use backend\models\AnimalSearch;
+use Yii;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
+use yii\web\Response;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 
@@ -25,7 +28,7 @@ class AnimalController extends Controller
                 'access' => [
                     'class' => AccessControl::class,
                     'rules' => [
-                        ['allow' => true, 'actions' => ['index', 'view'], 'roles' => ['viewAnimal']],
+                        ['allow' => true, 'actions' => ['index', 'view', 'foto'], 'roles' => ['viewAnimal']],
                         // não há permissão própria para gerir animais no backend: só o admin
                         ['allow' => true, 'actions' => ['create', 'update', 'delete'], 'roles' => ['admin']],
                     ],
@@ -66,6 +69,27 @@ class AnimalController extends Controller
     {
         return $this->render('view', [
             'model' => $this->findModel($id),
+        ]);
+    }
+
+    /**
+     * Fotografia do animal (os ficheiros ficam fora da pasta pública).
+     */
+    public function actionFoto($id): Response
+    {
+        $model = $this->findModel($id);
+        $path = PetStorage::path($model->foto);
+        if ($path === null || !is_file($path)) {
+            throw new NotFoundHttpException('Este animal não tem fotografia.');
+        }
+
+        $response = Yii::$app->response;
+        $response->headers->set('Cache-Control', 'private, max-age=86400');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $response->sendFile($path, $model->foto, [
+            'mimeType' => str_ends_with($model->foto, '.webp') ? 'image/webp' : 'image/jpeg',
+            'inline' => true,
         ]);
     }
 
