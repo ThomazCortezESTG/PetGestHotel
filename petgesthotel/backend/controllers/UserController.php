@@ -68,8 +68,15 @@ class UserController extends Controller
      */
     public function actionView($id)
     {
+        $model = $this->findModel($id);
+
         return $this->render('view', [
-            'model' => $this->findModel($id),
+            'model' => $model,
+            'animais' => \common\models\Animal::find()
+                ->where(['id_user' => $model->id])
+                ->with('racaPrincipal', 'racaSecundaria')
+                ->orderBy(['nome' => SORT_ASC])
+                ->all(),
         ]);
     }
 

@@ -7,12 +7,15 @@ namespace backend\modules\api\controllers;
 use backend\modules\api\models\Animal;
 use common\components\PetStorage;
 use common\models\AnimalDocumento;
+use frontend\models\PetFicheirosForm;
 use Yii;
 use yii\data\ActiveDataProvider;
 use yii\filters\auth\HttpBearerAuth;
 use yii\rest\ActiveController;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
+use yii\web\ServerErrorHttpException;
+use yii\web\UploadedFile;
 
 /**
  * Animais do utilizador autenticado. Nunca mostra nem altera animais de outras pessoas
@@ -26,6 +29,14 @@ use yii\web\Response;
  * GET    api/animais/{id}/documentos         -> master-detail: o animal e os seus documentos de vacinas
  * GET    api/animais/{id}/documentos/{doc}   -> ficheiro do documento (PDF ou imagem)
  * GET    api/animais/{id}/foto               -> fotografia do animal
+ * POST   api/animais/{id}/foto               -> trocar a fotografia (multipart, campo "foto") -> o animal
+ * DELETE api/animais/{id}/foto               -> tirar a fotografia -> o animal
+ * POST   api/animais/{id}/documentos         -> juntar documentos (multipart, campo "documentos" ou "documentos[]")
+ *                                               -> 201, igual ao GET {id}/documentos
+ * DELETE api/animais/{id}/documentos/{doc}   -> remover um documento -> 204
+ *
+ * Os ficheiros seguem as regras do site (PetFicheirosForm e PetStorage): fotografia JPG, PNG ou WebP,
+ * documentos em PDF ou imagem, no máximo 5 por animal. Erros: 422 [{"field": "...", "message": "..."}].
  */
 class AnimalController extends ActiveController
 {
@@ -44,6 +55,10 @@ class AnimalController extends ActiveController
             'documentos' => ['GET', 'HEAD'],
             'documento' => ['GET', 'HEAD'],
             'foto' => ['GET', 'HEAD'],
+            'enviar-foto' => ['POST'],
+            'remover-foto' => ['DELETE'],
+            'enviar-documentos' => ['POST'],
+            'remover-documento' => ['DELETE'],
         ];
     }
 
@@ -121,6 +136,89 @@ class AnimalController extends ActiveController
         }
 
         return $this->enviarFicheiro($path, $model->foto, str_ends_with($model->foto, '.webp') ? 'image/webp' : 'image/jpeg');
+    }
+
+    public function actionEnviarFoto($id): Animal|PetFicheirosForm
+    {
+        $model = $this->findAnimal($id);
+        $ficheiros = new PetFicheirosForm($model);
+        $ficheiros->foto = UploadedFile::getInstanceByName('foto');
+        if ($ficheiros->foto === null) {
+            $ficheiros->addError('foto', 'Não recebemos a fotografia. Tente outra vez.');
+            return $ficheiros;
+        }
+        return $this->aplicar($model, $ficheiros) ?? $model;
+    }
+
+    public function actionRemoverFoto($id): Animal|PetFicheirosForm
+    {
+        $model = $this->findAnimal($id);
+        $ficheiros = new PetFicheirosForm($model);
+        $ficheiros->removerFoto = true;
+        return $this->aplicar($model, $ficheiros) ?? $model;
+    }
+
+    public function actionEnviarDocumentos($id): array|PetFicheirosForm
+    {
+        $model = $this->findAnimal($id);
+        $ficheiros = new PetFicheirosForm($model);
+        $ficheiros->documentos = array_values(array_filter(
+            UploadedFile::getInstancesByName('documentos'),
+            static fn (UploadedFile $f) => $f->error !== UPLOAD_ERR_NO_FILE
+        ));
+        if ($ficheiros->documentos === []) {
+            $ficheiros->addError('documentos', 'Não recebemos nenhum documento. Tente outra vez.');
+            return $ficheiros;
+        }
+        $erro = $this->aplicar($model, $ficheiros);
+        if ($erro !== null) {
+            return $erro;
+        }
+
+        Yii::$app->response->setStatusCode(201);
+        return $this->actionDocumentos($model->id);
+    }
+
+    public function actionRemoverDocumento($id, $doc): void
+    {
+        $model = $this->findAnimal($id);
+        if (!AnimalDocumento::find()->where(['id' => $doc, 'id_animal' => $model->id])->exists()) {
+            throw new NotFoundHttpException('Este documento não existe.');
+        }
+        $ficheiros = new PetFicheirosForm($model);
+        $ficheiros->removerDocs = [(int) $doc];
+        if ($this->aplicar($model, $ficheiros) !== null) {
+            throw new ServerErrorHttpException('Não foi possível remover o documento.');
+        }
+
+        Yii::$app->getResponse()->setStatusCode(204);
+    }
+
+    /**
+     * Valida e grava as mudanças de ficheiros numa transação, como o PetController do site.
+     * Devolve null se correu bem, ou o formulário com os erros (o serializer do Yii responde 422).
+     */
+    private function aplicar(Animal $model, PetFicheirosForm $ficheiros): ?PetFicheirosForm
+    {
+        if (!$ficheiros->validate()) {
+            return $ficheiros;
+        }
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            $ficheiros->apply();
+            $tx->commit();
+        } catch (\RuntimeException $e) {
+            $tx->rollBack();
+            $ficheiros->afterRollback();
+            $ficheiros->addError($ficheiros->documentos !== [] ? 'documentos' : 'foto', $e->getMessage());
+            return $ficheiros;
+        } catch (\Throwable $e) {
+            $tx->rollBack();
+            $ficheiros->afterRollback();
+            throw $e;
+        }
+        $ficheiros->afterCommit();
+        return null;
     }
 
     private function findAnimal($id): Animal

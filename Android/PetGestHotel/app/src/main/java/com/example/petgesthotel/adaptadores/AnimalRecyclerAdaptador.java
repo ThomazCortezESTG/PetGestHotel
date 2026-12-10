@@ -1,15 +1,13 @@
 package com.example.petgesthotel.adaptadores;
 
-import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.example.petgesthotel.R;
+import com.example.petgesthotel.Medalha;
 import com.example.petgesthotel.api.ApiClient;
 import com.example.petgesthotel.databinding.ItemAnimalBinding;
 import com.example.petgesthotel.modelo.Animal;
@@ -77,7 +75,7 @@ public class AnimalRecyclerAdaptador extends RecyclerView.Adapter<AnimalRecycler
             binding.tvEspecie.setText(animal.getEspecie());
             binding.tvEspecie.setVisibility(animal.getEspecie() == null ? View.GONE : View.VISIBLE);
 
-            pintarMedalha(animal);
+            Medalha.pintar(binding.tvInicial, animal.getNome(), animal.getEspecie());
 
             // A foto tapa a medalha quando chega. Sem foto, a View pode trazer a foto de
             // outro animal (as listas reaproveitam as Views): esconde-a e esquece o pedido.
@@ -92,27 +90,6 @@ public class AnimalRecyclerAdaptador extends RecyclerView.Adapter<AnimalRecycler
 
             binding.getRoot().setContentDescription(animal.getNome() + ", " + detalhe);
             binding.getRoot().setOnClickListener(v -> onClick.onClick(animal));
-        }
-
-        /** A cor diz a espécie, como no site: cão laranja, gato teal, outros azul-escuro. */
-        private void pintarMedalha(Animal animal) {
-            int fundo;
-            int texto;
-            if ("Gato".equals(animal.getEspecie())) {
-                fundo = R.color.pg_teal;
-                texto = R.color.white;
-            } else if ("Cão".equals(animal.getEspecie())) {
-                fundo = R.color.pg_orange;
-                texto = R.color.pg_navy;
-            } else {
-                fundo = R.color.pg_navy;
-                texto = R.color.white;
-            }
-            String nome = animal.getNome() == null ? "?" : animal.getNome().trim();
-            binding.tvInicial.setText(nome.isEmpty() ? "?" : nome.substring(0, 1).toUpperCase());
-            binding.tvInicial.setBackgroundTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(binding.getRoot().getContext(), fundo)));
-            binding.tvInicial.setTextColor(ContextCompat.getColor(binding.getRoot().getContext(), texto));
         }
     }
 }

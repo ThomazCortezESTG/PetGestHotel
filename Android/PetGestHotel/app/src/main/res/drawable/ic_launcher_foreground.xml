@@ -1,30 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Desenho do ícone da app (Figma: "Adaptive Foreground 108dp"): telhado com chaminé,
+     coração, cão e gato. Cabe na zona segura de 66dp ao centro, por isso não é cortado
+     por nenhuma máscara (círculo, squircle, quadrado arredondado). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <!-- Chaminé e telhado -->
     <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+        android:fillColor="#062E44"
+        android:pathData="M62.272,37.72V33.496C62.272,32.792 62.624,32.44 63.328,32.44H66.672C67.376,32.44 67.728,32.792 67.728,33.496V41.68L62.272,37.72Z" />
+    <path
+        android:pathData="M32.88,45.64L54,30.68L75.12,45.64"
+        android:strokeWidth="3.96"
+        android:strokeColor="#062E44"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Coração -->
+    <path
+        android:fillColor="#FF6648"
+        android:pathData="M54,47.4C48.72,43.88 47.84,40.36 50.48,39.04C52.24,38.16 54,39.48 54,40.8C54,39.48 55.76,38.16 57.52,39.04C60.16,40.36 59.28,43.88 54,47.4Z" />
+    <!-- Cão: corpo, cabeça e focinho -->
+    <path
+        android:fillColor="#062E44"
+        android:pathData="M32.88,79.08V72.04C32.88,65 37.28,61.48 42.56,61.48H51.36C53.12,65 54,72.04 54,79.08H32.88Z" />
+    <path
+        android:fillColor="#062E44"
+        android:pathData="M44.32,64.56C48.2081,64.56 51.36,61.6051 51.36,57.96C51.36,54.3149 48.2081,51.36 44.32,51.36C40.4319,51.36 37.28,54.3149 37.28,57.96C37.28,61.6051 40.4319,64.56 44.32,64.56Z" />
+    <path
+        android:fillColor="#062E44"
+        android:pathData="M52.24,56.2H50.92C49.219,56.2 47.84,57.579 47.84,59.28C47.84,60.981 49.219,62.36 50.92,62.36H52.24C53.941,62.36 55.32,60.981 55.32,59.28C55.32,57.579 53.941,56.2 52.24,56.2Z" />
+    <!-- Cão: orelha e olho -->
+    <path
+        android:pathData="M39.92,55.32C37.28,58.84 38.16,64.12 40.8,66.76"
+        android:strokeWidth="0.968"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M44.496,57.256C45.552,56.3173 46.608,56.3173 47.664,57.256"
+        android:strokeWidth="0.968"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Gato: cauda, corpo e cabeça -->
+    <path
+        android:pathData="M68.08,78.2C72.92,78.552 75.296,75.736 74.768,72.744C74.416,70.808 72.48,70.456 71.952,71.864"
+        android:strokeWidth="2.464"
+        android:strokeColor="#04907F"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#04907F"
+        android:pathData="M56.2,79.08V70.72C56.2,65.88 59.104,62.888 62.976,62.888C67.728,62.888 70.368,66.408 70.368,71.16V79.08H56.2Z" />
+    <path
+        android:fillColor="#04907F"
+        android:pathData="M57.344,56.728L57.96,49.16L61.392,52.152C62.624,51.6827 63.856,51.6827 65.088,52.152L68.52,49.16L69.136,56.728C69.2851,57.5876 69.2444,58.4693 69.0168,59.3115C68.7892,60.1537 68.3803,60.9359 67.8186,61.6034C67.2569,62.2709 66.556,62.8075 65.7651,63.1756C64.9742,63.5437 64.1124,63.7345 63.24,63.7345C62.3676,63.7345 61.5058,63.5437 60.7149,63.1756C59.924,62.8075 59.2231,62.2709 58.6614,61.6034C58.0997,60.9359 57.6908,60.1537 57.4632,59.3115C57.2356,58.4693 57.1949,57.5876 57.344,56.728Z"
+        android:strokeWidth="0.88"
+        android:strokeColor="#04907F"
+        android:strokeLineJoin="round" />
+    <!-- Gato: olho e bigodes -->
+    <path
+        android:pathData="M59.192,58.312C60.248,59.2507 61.304,59.2507 62.36,58.312"
+        android:strokeWidth="0.88"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M64.208,60.776L67.2,59.984M64.208,62.008L66.848,62.184"
+        android:strokeWidth="0.704"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
 </vector>
