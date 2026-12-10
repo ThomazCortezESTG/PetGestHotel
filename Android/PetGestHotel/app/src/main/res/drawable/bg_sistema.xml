@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aviso do hotel no meio da conversa ("Reserva confirmada!"), como .pg-chat__system -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/pg_teal_soft" />
+    <corners android:radius="10dp" />
+</shape>

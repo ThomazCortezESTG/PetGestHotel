@@ -2,4 +2,9 @@
     <string name="app_name">PetGestHotel</string>
     <!-- TODO: Remove or change this placeholder text -->
     <string name="hello_blank_fragment">Hello blank fragment</string>
+    <!-- Leitor de ecrã: o número no ícone "Mensagens" -->
+    <plurals name="mensagens_novas">
+        <item quantity="one">%d mensagem nova</item>
+        <item quantity="other">%d mensagens novas</item>
+    </plurals>
 </resources>
