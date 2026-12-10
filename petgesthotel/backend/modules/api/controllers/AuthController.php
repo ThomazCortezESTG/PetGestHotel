@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace backend\modules\api\controllers;
 
 use backend\modules\api\models\RegisterForm;
+use common\components\Papeis;
 use common\components\PetStorage;
 use common\models\User;
 use common\models\UserProfile;
@@ -15,6 +16,7 @@ use yii\filters\auth\HttpBearerAuth;
 use yii\helpers\Url;
 use yii\rest\Controller;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 use yii\web\ServerErrorHttpException;
@@ -105,6 +107,11 @@ class AuthController extends Controller
         $user = User::findByUsernameOrEmail($login);
         if ($user === null || !$user->validatePassword($password)) {
             throw new UnauthorizedHttpException('Nome de utilizador ou palavra-passe incorretos.');
+        }
+
+        // A app móvel é só para clientes: admins e colaboradores usam o backoffice.
+        if (Papeis::de((int) $user->id) !== Papeis::CLIENTE) {
+            throw new ForbiddenHttpException('A aplicação é exclusiva para clientes. Use o backoffice no site.');
         }
 
         // Reutiliza o token se já existir, para não terminar a sessão noutro telemóvel

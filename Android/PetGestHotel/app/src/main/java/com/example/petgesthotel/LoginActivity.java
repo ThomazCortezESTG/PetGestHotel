@@ -115,8 +115,9 @@ public class LoginActivity extends ApiActivity {
             public void onErro(ApiErro erro) {
                 aCarregar(false);
                 if (erro.status == 401) {
-                    // utilizador ou password errados: o erro fica junto da password
                     binding.tilPassword.setError(erro.mensagem);
+                } else if (erro.status == 403) {
+                    binding.tilUsername.setError(erro.mensagem);
                 } else {
                     Snackbar.make(binding.main, mensagemDeErro(erro), Snackbar.LENGTH_LONG).show();
                 }
