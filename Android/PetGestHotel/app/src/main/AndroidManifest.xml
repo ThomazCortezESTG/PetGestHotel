@@ -44,6 +44,10 @@
             android:name=".AnimalFormActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ConversaActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Partilha ficheiros da cache com outras apps: a câmara grava a fotografia tirada
              e o visualizador de PDF/imagens abre os documentos de vacinas (ver Ficheiros.java) -->

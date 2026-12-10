@@ -11,6 +11,7 @@ use yii\filters\VerbFilter;
 use yii\web\Controller;
 use yii\web\ErrorAction;
 use yii\web\Response;
+use common\models\Avaliacao;
 
 /**
  * Site controller
@@ -63,9 +64,23 @@ class SiteController extends Controller
      *
      * @return string
      */
-    public function actionIndex(): string
+    public function actionIndex()
     {
-        return $this->render('index');
+        $avaliacoes = Avaliacao::find()
+            ->with(['user'])
+            ->where(['visivel' => true])
+            ->orderBy(['created_at' => SORT_DESC])
+            ->limit(6)
+            ->all();
+
+        $totalAvaliacoes = (int) Avaliacao::find()->where(['visivel' => true])->count();
+        $mediaAvaliacoes = Avaliacao::mediaGeral();
+
+        return $this->render('index', [
+            'avaliacoes' => $avaliacoes,
+            'totalAvaliacoes' => $totalAvaliacoes,
+            'mediaAvaliacoes' => $mediaAvaliacoes,
+        ]);
     }
 
     /**
