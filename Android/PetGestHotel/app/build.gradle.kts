@@ -40,6 +40,7 @@ dependencies {
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
+    implementation(libs.fragment)
     implementation(libs.material)
     // pedidos HTTP à API do PetGestHotel
     implementation(libs.volley)

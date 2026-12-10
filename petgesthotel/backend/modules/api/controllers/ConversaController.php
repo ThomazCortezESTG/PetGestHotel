@@ -9,7 +9,7 @@ use common\models\Conversa;
 use common\models\Mensagem;
 use Yii;
 use yii\filters\AccessControl;
-use yii\filters\auth\HttpBearerAuth;
+use backend\modules\api\Module;
 use yii\rest\Controller;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
@@ -37,7 +37,7 @@ class ConversaController extends Controller
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
-        $behaviors['authenticator'] = ['class' => HttpBearerAuth::class];
+        $behaviors['authenticator'] = Module::authenticator();
         $behaviors['access'] = [
             'class' => AccessControl::class,
             'rules' => [
