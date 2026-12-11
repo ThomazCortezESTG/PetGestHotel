@@ -32,7 +32,9 @@ public class MainActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
         ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            // em baixo não: a barra de baixo já se afasta sozinha da barra do sistema,
+            // e se o fizéssemos aqui também ficava uma faixa branca a dobrar
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0);
             return insets;
         });
         NavHostFragment navHost = (NavHostFragment) getSupportFragmentManager()
