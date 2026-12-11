@@ -50,14 +50,14 @@ public class ApiClient {
     private static final String SERVIDOR = "http://172.22.21.205/PetGestHotel/petgesthotel/backend/web/api/";
 
     /** WAMP do próprio PC, visto de dentro do emulador (10.0.2.2 = o PC). Para desenvolver sem VPN. */
-    private static final String WAMP_LOCAL = "http://10.0.2.2/PetGestHotel/petgesthotel/backend/web/api/";
+    private static final String WAMP_LOCAL = "http://10.0.2.2/Projeto/PetGestHotel/petgesthotel/backend/web/api/";
 
     /**
      * Endereço base da API: todos os pedidos são BASE_URL + caminho (ex.: "auth/login").
      * Para mudar de servidor basta trocar esta linha. Um endereço novo tem de ser
      * juntado também a res/xml/network_security_config.xml (por ser HTTP).
      */
-    public static final String BASE_URL = SERVIDOR;
+    public static final String BASE_URL = WAMP_LOCAL;
 
     /** 10 s de espera e sem repetir: repetir um registo criava a conta e depois dizia "já existe". */
     private static final int TIMEOUT_MS = 10000;
