@@ -20,49 +20,12 @@ foreach ($searchModel->attributes() as $attr) {
 }
 ?>
 
-alex
 <div class="card card-primary card-outline">
     <div class="card-header pg-card-header d-flex flex-wrap align-items-center justify-content-between">
         <h3 class="card-title mb-0 font-weight-bold">
             Registo de Animais
             <span class="badge badge-light border ml-1"><?= $dataProvider->getTotalCount() ?></span>
         </h3>
-
-            [
-                'label' => 'Foto',
-                'format' => 'raw',
-                'contentOptions' => ['style' => 'width:70px'],
-                'value' => function (Animal $model) {
-                    if (!$model->foto) {
-                        return Html::tag('span', '<i class="fas fa-paw"></i>', [
-                            'class' => 'd-inline-flex align-items-center justify-content-center rounded-circle bg-light text-muted',
-                            'style' => 'width:48px;height:48px',
-                        ]);
-                    }
-                    return Html::img(['foto', 'id' => $model->id, 'v' => substr($model->foto, 0, 8)], [
-                        'alt' => $model->nome,
-                        'class' => 'rounded-circle',
-                        'style' => 'width:48px;height:48px;object-fit:cover',
-                        'loading' => 'lazy',
-                    ]);
-                },
-            ],
-            'nome',
-            'data',
-            'vacinas:ntext',
-            'observacoes',
-            //'id_user',
-            //'id_raca_principal',
-            //'id_raca_secundaria',
-            [
-                'class' => ActionColumn::className(),
-                'urlCreator' => function ($action, Animal $model, $key, $index, $column) {
-                    return Url::toRoute([$action, 'id' => $model->id]);
-                 }
-            ],
-        ],
-    ]); ?>
- main
 
         <div class="card-tools ml-auto">
             <?= Html::a('<i class="fas fa-plus mr-1"></i> Novo Animal', ['create'], ['class' => 'btn pg-btn-add btn-sm']) ?>
