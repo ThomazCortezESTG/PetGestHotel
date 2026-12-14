@@ -63,8 +63,10 @@ class User extends ActiveRecord implements IdentityInterface
             ['status', 'default', 'value' => self::STATUS_INACTIVE],
             ['status', 'in', 'range' => [self::STATUS_ACTIVE, self::STATUS_INACTIVE, self::STATUS_DELETED]],
 
+            [['username', 'email'], 'trim'],
             [['username', 'email'], 'required'],
-            [['username', 'email'], 'string', 'max' => 255],
+            [['username'], 'string', 'min' => 3, 'max' => 255, 'tooShort' => 'O nome de utilizador tem de ter pelo menos 3 caracteres.'],
+            [['email'], 'string', 'max' => 255],
             [['username'], 'unique'],
             [['email'], 'unique'],
             [['email'], 'email'],

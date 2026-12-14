@@ -41,5 +41,9 @@ class Module extends \yii\base\Module
         // Erros em JSON (sem isto, o backend mostrava a página HTML site/error)
         Yii::$app->errorHandler->errorAction = null;
         Yii::$app->response->format = Response::FORMAT_JSON;
+
+    }
+    public static function authenticator(): array{
+        return ['class' => \yii\filters\auth\HttpBearerAuth::class];
     }
 }

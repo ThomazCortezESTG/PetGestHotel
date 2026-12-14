@@ -24,6 +24,7 @@ import com.example.petgesthotel.modelo.Mensagem;
 import com.example.petgesthotel.modelo.Raca;
 import com.example.petgesthotel.modelo.User;
 import com.example.petgesthotel.modelo.UserProfile;
+import com.example.petgesthotel.modelo.Booking;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -57,7 +58,7 @@ public class ApiClient {
      * Para mudar de servidor basta trocar esta linha. Um endereço novo tem de ser
      * juntado também a res/xml/network_security_config.xml (por ser HTTP).
      */
-    public static final String BASE_URL = SERVIDOR;
+    public static final String BASE_URL = WAMP_LOCAL;
 
     /** 10 s de espera e sem repetir: repetir um registo criava a conta e depois dizia "já existe". */
     private static final int TIMEOUT_MS = 10000;
@@ -603,5 +604,23 @@ public class ApiClient {
         );
         pedido.setRetryPolicy(new DefaultRetryPolicy(TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT));
         fila.add(pedido);
+    }
+
+    public void listarReservasAtivas(Callback<List<Booking>> callback) {
+        pedir(Request.Method.GET, "bookings/ativas", null, ApiClient::lerBookings, callback);
+    }
+
+    /** GET api/bookings/passadas: as concluídas, rejeitadas e canceladas. */
+    public void listarReservasPassadas(Callback<List<Booking>> callback) {
+        pedir(Request.Method.GET, "bookings/passadas", null, ApiClient::lerBookings, callback);
+    }
+
+    private static List<Booking> lerBookings(String corpo) throws JSONException {
+        JSONArray lista = new JSONArray(corpo);
+        List<Booking> bookings = new ArrayList<>();
+        for (int i = 0; i < lista.length(); i++) {
+            bookings.add(Booking.fromJson(lista.getJSONObject(i)));
+        }
+        return bookings;
     }
 }

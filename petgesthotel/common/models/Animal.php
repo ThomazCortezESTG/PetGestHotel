@@ -86,13 +86,14 @@ class Animal extends \yii\db\ActiveRecord
             [['nome', 'id_raca_principal'], 'required'],
             [['data'], 'safe'],
             [['id_raca_principal', 'id_raca_secundaria'], 'integer'],
-            [['nome'], 'string', 'max' => 100],
+            [['nome'], 'string', 'min' => 3, 'max' => 100,
+                'tooShort' => 'O nome tem de ter pelo menos 3 caracteres.'],
             [['vacinas', 'observacoes'], 'string', 'max' => 255],
-            // A raça secundária não pode ser igual à principal
+            ['data', 'compare', 'compareValue' => date('Y-m-d'), 'operator' => '<', 'type' => 'string',
+                'message' => 'A data de nascimento tem de ser anterior a hoje.'],
             [['id_raca_secundaria'], 'compare', 'compareAttribute' => 'id_raca_principal', 'operator' => '!=', 'message' => 'A raça secundária tem de ser diferente da principal.'],
             [['id_raca_principal'], 'exist', 'skipOnError' => true, 'targetClass' => Raca::class, 'targetAttribute' => ['id_raca_principal' => 'id']],
             [['id_raca_secundaria'], 'exist', 'skipOnError' => true, 'targetClass' => Raca::class, 'targetAttribute' => ['id_raca_secundaria' => 'id']],
-            // Um cruzamento é sempre dentro da mesma espécie (cão com cão, gato com gato)
             [['id_raca_secundaria'], 'validateMesmaEspecie', 'skipOnError' => true],
         ];
     }
