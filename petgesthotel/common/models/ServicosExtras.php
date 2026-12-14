@@ -34,7 +34,7 @@ class ServicosExtras extends \yii\db\ActiveRecord
             [['descricao'], 'default', 'value' => null],
             [['nome', 'preco'], 'required'],
             [['descricao'], 'string'],
-            [['preco'], 'number'],
+            [['preco'], 'number', 'min' => 0, 'tooSmall' => 'O preço não pode ser negativo.'],
             [['nome'], 'string', 'max' => 100],
         ];
     }

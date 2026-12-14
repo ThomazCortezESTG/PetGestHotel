@@ -1,64 +1,110 @@
 package com.example.petgesthotel;
 
+import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
-
-import androidx.fragment.app.Fragment;
-
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.example.petgesthotel.databinding.FragmentReservasBinding;
+import com.google.android.material.snackbar.Snackbar;
+
 /**
- * A simple {@link Fragment} subclass.
- * Use the {@link ReservasFragment#newInstance} factory method to
- * create an instance of this fragment.
+ * Aba "Reservas": cabeçalho, abas Ativas/Passadas e, por baixo (conteudo2), o fragment da aba escolhida.
  */
 public class ReservasFragment extends Fragment {
 
-    // TODO: Rename parameter arguments, choose names that match
-    // the fragment initialization parameters, e.g. ARG_ITEM_NUMBER
-    private static final String ARG_PARAM1 = "param1";
-    private static final String ARG_PARAM2 = "param2";
-
-    // TODO: Rename and change types of parameters
-    private String mParam1;
-    private String mParam2;
+    public static final String RESULT_ATIVAS = "resultado_reservas_ativas";
+    public static final String KEY_NUMERO = "numero";
+    private FragmentReservasBinding binding;
+    private int numeroAtivas = 0;
 
     public ReservasFragment() {
         // Required empty public constructor
     }
 
-    /**
-     * Use this factory method to create a new instance of
-     * this fragment using the provided parameters.
-     *
-     * @param param1 Parameter 1.
-     * @param param2 Parameter 2.
-     * @return A new instance of fragment ReservasFragment.
-     */
-    // TODO: Rename and change types and number of parameters
-    public static ReservasFragment newInstance(String param1, String param2) {
-        ReservasFragment fragment = new ReservasFragment();
-        Bundle args = new Bundle();
-        args.putString(ARG_PARAM1, param1);
-        args.putString(ARG_PARAM2, param2);
-        fragment.setArguments(args);
-        return fragment;
+    private final ActivityResultLauncher<Intent> abrirNovaReserva =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), resultado -> {
+                if (resultado.getResultCode() == Activity.RESULT_OK && binding != null) {
+                    Intent dados = resultado.getData();
+                    String mensagem = dados == null ? null : dados.getStringExtra("mensagem");
+                    if (mensagem != null) {
+                        Snackbar.make(binding.getRoot(), mensagem, Snackbar.LENGTH_SHORT).show();
+                    }
+                }
+            });
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
+                             Bundle savedInstanceState) {
+        binding = FragmentReservasBinding.inflate(inflater, container, false);
+        return binding.getRoot();
     }
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        if (getArguments() != null) {
-            mParam1 = getArguments().getString(ARG_PARAM1);
-            mParam2 = getArguments().getString(ARG_PARAM2);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        if (savedInstanceState != null) {
+            numeroAtivas = savedInstanceState.getInt(KEY_NUMERO, 0);
+        }
+        atualizarNumeroAtivas(numeroAtivas);
+
+        getChildFragmentManager().setFragmentResultListener(
+                RESULT_ATIVAS, getViewLifecycleOwner(),
+                (chave, bundle) -> atualizarNumeroAtivas(bundle.getInt(KEY_NUMERO, 0)));
+
+        binding.bAdicionar.setOnClickListener(v ->
+                abrirNovaReserva.launch(new Intent(requireContext(), ReservaFormActivity.class)));
+
+        binding.abas.addOnButtonCheckedListener((grupo, id, marcado) -> {
+            if (marcado) {
+                mostrarAba(id);
+            }
+        });
+
+        // Na primeira vez abre "Ativas"; ao rodar o ecrã o FragmentManager já repõe a aba que estava aberta
+        if (savedInstanceState == null) {
+            mostrarAba(binding.abas.getCheckedButtonId());
         }
     }
 
+    /** Atualiza o texto "N reservas ativas" por baixo do título. */
+    public void atualizarNumeroAtivas(int numero) {
+        numeroAtivas = numero;
+        if (binding != null) {
+            binding.tvSubtitulo.setText(getString(R.string.n_mero_de_reservas_ativas, numero));
+        }
+    }
+
+    private void mostrarAba(int idBotao) {
+        Fragment aba = idBotao == R.id.bAbaPassadas
+                ? new ReservasPassadaFragment()
+                : new ReservasAtivasFragment();
+
+        getChildFragmentManager()
+                .beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.conteudo2, aba)
+                .commit();
+    }
+
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
-        // Inflate the layout for this fragment
-        return inflater.inflate(R.layout.fragment_reservas, container, false);
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(KEY_NUMERO, numeroAtivas);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
     }
 }

@@ -18,10 +18,13 @@ import com.android.volley.toolbox.JsonRequest;
 import com.android.volley.toolbox.Volley;
 import com.example.petgesthotel.LoginActivity;
 import com.example.petgesthotel.modelo.Animal;
+import com.example.petgesthotel.modelo.Conversa;
 import com.example.petgesthotel.modelo.Documento;
+import com.example.petgesthotel.modelo.Mensagem;
 import com.example.petgesthotel.modelo.Raca;
 import com.example.petgesthotel.modelo.User;
 import com.example.petgesthotel.modelo.UserProfile;
+import com.example.petgesthotel.modelo.Booking;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -48,14 +51,14 @@ public class ApiClient {
     private static final String SERVIDOR = "http://172.22.21.205/PetGestHotel/petgesthotel/backend/web/api/";
 
     /** WAMP do próprio PC, visto de dentro do emulador (10.0.2.2 = o PC). Para desenvolver sem VPN. */
-    private static final String WAMP_LOCAL = "http://10.0.2.2/PetGestHotel/petgesthotel/backend/web/api/";
+    private static final String WAMP_LOCAL = "http://10.0.2.2/Projeto/PetGestHotel/petgesthotel/backend/web/api/";
 
     /**
      * Endereço base da API: todos os pedidos são BASE_URL + caminho (ex.: "auth/login").
      * Para mudar de servidor basta trocar esta linha. Um endereço novo tem de ser
      * juntado também a res/xml/network_security_config.xml (por ser HTTP).
      */
-    public static final String BASE_URL = SERVIDOR;
+    public static final String BASE_URL = WAMP_LOCAL;
 
     /** 10 s de espera e sem repetir: repetir um registo criava a conta e depois dizia "já existe". */
     private static final int TIMEOUT_MS = 10000;
@@ -312,6 +315,77 @@ public class ApiClient {
                 sucesso(conversor, callback), erro(callback)));
     }
 
+    // ---- Chat (uma conversa por reserva confirmada, com o colaborador que a acompanha) ----
+
+    /** GET api/conversas: as conversas do cliente, a mais recente primeiro. */
+    public void listarConversas(Callback<List<Conversa>> callback) {
+        pedir(Request.Method.GET, "conversas", null, corpo -> {
+            JSONArray lista = new JSONArray(corpo);
+            List<Conversa> conversas = new ArrayList<>();
+            for (int i = 0; i < lista.length(); i++) {
+                conversas.add(Conversa.fromJson(lista.getJSONObject(i)));
+            }
+            return conversas;
+        }, callback);
+    }
+
+    /** A conversa e as mensagens dela, que é o que GET api/conversas/{id} devolve. */
+    public static class ConversaCompleta {
+        public final Conversa conversa;
+        public final List<Mensagem> mensagens;
+
+        ConversaCompleta(Conversa conversa, List<Mensagem> mensagens) {
+            this.conversa = conversa;
+            this.mensagens = mensagens;
+        }
+    }
+
+    /** GET api/conversas/{id}: o cabeçalho da conversa e todas as mensagens. */
+    public void abrirConversa(int id, Callback<ConversaCompleta> callback) {
+        pedir(Request.Method.GET, "conversas/" + id, null, corpo -> {
+            JSONObject json = new JSONObject(corpo);
+            return new ConversaCompleta(Conversa.fromJson(json), lerMensagens(json.getJSONArray("mensagens")));
+        }, callback);
+    }
+
+    /**
+     * GET api/conversas/{id}/mensagens?depois={idMensagem}: só as que chegaram depois da última
+     * que a app já tem. É o que se pede quando o Mosquitto avisa que há uma mensagem nova.
+     */
+    public void mensagensDepois(int idConversa, int depois, Callback<List<Mensagem>> callback) {
+        pedir(Request.Method.GET, "conversas/" + idConversa + "/mensagens?depois=" + depois, null,
+                corpo -> lerMensagens(new JSONArray(corpo)), callback);
+    }
+
+    /** POST api/conversas/{id}/mensagens. Devolve a mensagem criada; 422 se não se pode escrever. */
+    public void enviarMensagem(int idConversa, String texto, Callback<Mensagem> callback) {
+        JSONObject corpo = new JSONObject();
+        try {
+            corpo.put("texto", texto);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        pedir(Request.Method.POST, "conversas/" + idConversa + "/mensagens", corpo,
+                resposta -> Mensagem.fromJson(new JSONObject(resposta)), callback);
+    }
+
+    /**
+     * POST api/conversas/{id}/lida: marca tudo como lido (e a notificação dessa conversa).
+     * Sem callback: se falhar, as mensagens só continuam a contar como novas.
+     */
+    public void marcarConversaLida(int idConversa) {
+        fila.add(new PedidoAutenticado(Request.Method.POST, "conversas/" + idConversa + "/lida", null,
+                Sessao.getToken(contexto), resposta -> { }, erro -> { }));
+    }
+
+    private static List<Mensagem> lerMensagens(JSONArray lista) throws JSONException {
+        List<Mensagem> mensagens = new ArrayList<>();
+        for (int i = 0; i < lista.length(); i++) {
+            mensagens.add(Mensagem.fromJson(lista.getJSONObject(i)));
+        }
+        return mensagens;
+    }
+
     /** GET api/racas (todas, por nome). Depois do primeiro pedido vêm da memória. */
     public void listarRacas(Callback<List<Raca>> callback) {
         if (racas != null) {
@@ -335,19 +409,29 @@ public class ApiClient {
      * outro animal quando a foto chegar (listas reaproveitam as Views), a foto é ignorada.
      */
     public void carregarImagem(String url, ImageView destino) {
+        carregarImagem(url, destino, 400, ImageView.ScaleType.CENTER_CROP);
+    }
+
+    /**
+     * O mesmo, com outro tamanho: as fotografias do chat mostram-se inteiras e maiores
+     * (lado = o maior lado com que a imagem fica em memória).
+     */
+    public void carregarImagem(String url, ImageView destino, int lado, ImageView.ScaleType escala) {
         destino.setTag(url);
-        Bitmap guardada = imagens.get(url);
+        // a mesma foto pode estar em memória noutro tamanho (ex.: o avatar pequeno)
+        String chave = lado == 400 ? url : url + "@" + lado;
+        Bitmap guardada = imagens.get(chave);
         if (guardada != null) {
             destino.setImageBitmap(guardada);
             return;
         }
         String token = Sessao.getToken(contexto);
         ImageRequest pedido = new ImageRequest(url, bitmap -> {
-            imagens.put(url, bitmap);
+            imagens.put(chave, bitmap);
             if (url.equals(destino.getTag())) {
                 destino.setImageBitmap(bitmap);
             }
-        }, 400, 400, ImageView.ScaleType.CENTER_CROP, Bitmap.Config.RGB_565, erro -> {
+        }, lado, lado, escala, Bitmap.Config.RGB_565, erro -> {
             // sem foto fica o ícone que já lá estava
         }) {
             @Override
@@ -520,5 +604,23 @@ public class ApiClient {
         );
         pedido.setRetryPolicy(new DefaultRetryPolicy(TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT));
         fila.add(pedido);
+    }
+
+    public void listarReservasAtivas(Callback<List<Booking>> callback) {
+        pedir(Request.Method.GET, "bookings/ativas", null, ApiClient::lerBookings, callback);
+    }
+
+    /** GET api/bookings/passadas: as concluídas, rejeitadas e canceladas. */
+    public void listarReservasPassadas(Callback<List<Booking>> callback) {
+        pedir(Request.Method.GET, "bookings/passadas", null, ApiClient::lerBookings, callback);
+    }
+
+    private static List<Booking> lerBookings(String corpo) throws JSONException {
+        JSONArray lista = new JSONArray(corpo);
+        List<Booking> bookings = new ArrayList<>();
+        for (int i = 0; i < lista.length(); i++) {
+            bookings.add(Booking.fromJson(lista.getJSONObject(i)));
+        }
+        return bookings;
     }
 }

@@ -7,7 +7,7 @@ namespace backend\modules\api\controllers;
 use common\models\Raca;
 use Yii;
 use yii\data\ActiveDataProvider;
-use yii\filters\auth\HttpBearerAuth;
+use backend\modules\api\Module;
 use yii\rest\ActiveController;
 
 /**
@@ -24,7 +24,7 @@ class RacaController extends ActiveController
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
-        $behaviors['authenticator'] = ['class' => HttpBearerAuth::class];
+        $behaviors['authenticator'] = Module::authenticator();
         return $behaviors;
     }
 

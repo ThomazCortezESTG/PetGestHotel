@@ -21,6 +21,11 @@
     <color name="pg_aviso">#A4531A</color>
     <color name="pg_aviso_fundo">#FDF0E3</color>
 
+    <!-- Chat: fundo das fotografias enquanto carregam (rgba(15,47,71,.08) no site) -->
+    <color name="pg_media_fundo">#140F2F47</color>
+    <!-- Hora dentro das mensagens que eu escrevi (branco meio transparente) -->
+    <color name="pg_hora_minha">#CCFFFFFF</color>
+
     <!-- Cores dos fragments (home, reservas, chat, perfil) -->
     <color name="fundo">#DCF0F4</color>
     <color name="verde">#43B089</color>

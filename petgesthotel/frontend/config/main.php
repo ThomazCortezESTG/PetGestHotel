@@ -47,9 +47,14 @@ return [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
+                ['class' => 'yii\rest\UrlRule', 'controller' => ['api/animais' => 'api/animal']],
                 [
                     'class' => 'yii\rest\UrlRule',
-                    'controller' => ['api/animais' => 'api/animal'],
+                    'controller' => ['api/bookings' => 'api/booking'],
+                    'extraPatterns' => [
+                        'GET ativas' => 'ativas',
+                        'GET passadas' => 'passadas',
+                    ],
                 ],
             ],
         ],

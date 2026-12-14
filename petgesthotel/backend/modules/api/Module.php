@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace backend\modules\api;
 
+use common\components\Papeis;
 use Yii;
 use yii\web\Response;
+use yii\web\User;
+use yii\web\UserEvent;
 
 /**
  * API REST do PetGestHotel, usada pela aplicação móvel (Android).
@@ -27,8 +30,20 @@ class Module extends \yii\base\Module
         Yii::$app->user->enableSession = false;
         Yii::$app->user->loginUrl = null;
 
+        // A app é só para clientes: um token de admin/colaborador é tratado como inválido (401).
+        // O HttpBearerAuth faz loginByAccessToken(), que dispara este evento antes de aceitar o token.
+        Yii::$app->user->on(User::EVENT_BEFORE_LOGIN, static function (UserEvent $event): void {
+            if (Papeis::de((int) $event->identity->getId()) !== Papeis::CLIENTE) {
+                $event->isValid = false;
+            }
+        });
+
         // Erros em JSON (sem isto, o backend mostrava a página HTML site/error)
         Yii::$app->errorHandler->errorAction = null;
         Yii::$app->response->format = Response::FORMAT_JSON;
+
+    }
+    public static function authenticator(): array{
+        return ['class' => \yii\filters\auth\HttpBearerAuth::class];
     }
 }

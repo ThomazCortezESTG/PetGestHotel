@@ -7,7 +7,7 @@ namespace backend\modules\api\controllers;
 use common\models\Notificacao;
 use Yii;
 use yii\filters\AccessControl;
-use yii\filters\auth\HttpBearerAuth;
+use backend\modules\api\Module;
 use yii\rest\Controller;
 use yii\web\NotFoundHttpException;
 
@@ -29,7 +29,7 @@ class NotificacaoController extends Controller
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
-        $behaviors['authenticator'] = ['class' => HttpBearerAuth::class];
+        $behaviors['authenticator'] = Module::authenticator();
         $behaviors['access'] = [
             'class' => AccessControl::class,
             'rules' => [

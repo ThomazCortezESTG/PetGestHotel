@@ -121,6 +121,27 @@
         <item name="android:textStyle">bold</item>
     </style>
 
+    <!-- Barra de baixo (Início, Reservas, Mensagens, Perfil): mais baixa do que a do
+         Material (80dp) e com as cores do site em vez do lilás de origem -->
+    <style name="Widget.PetGest.BottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:background">@color/white</item>
+        <!-- sem elevação o Material não pinta o fundo de verde; a separação é a linha por cima -->
+        <item name="elevation">0dp</item>
+        <item name="labelVisibilityMode">labeled</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="itemPaddingTop">8dp</item>
+        <item name="itemPaddingBottom">8dp</item>
+        <item name="itemIconTint">@color/nav_item</item>
+        <item name="itemTextColor">@color/nav_item</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.PetGest.BottomNav.Indicator</item>
+    </style>
+
+    <!-- "Pílula" por trás do ícone selecionado -->
+    <style name="Widget.PetGest.BottomNav.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/pg_teal_soft</item>
+        <item name="android:height">30dp</item>
+    </style>
+
     <!-- Títulos das secções do formulário ("Identificação", "Saúde e cuidados") -->
     <style name="TextAppearance.PetGest.Section" parent="TextAppearance.Material3.TitleMedium">
         <item name="fontFamily">@font/bricolage_grotesque</item>

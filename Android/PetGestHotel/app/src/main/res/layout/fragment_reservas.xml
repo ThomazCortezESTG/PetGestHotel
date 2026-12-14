@@ -1,14 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Aba "Reservas": cabeçalho, abas Ativas/Passadas e, por baixo, a lista da aba escolhida -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".ReservasFragment">
 
-    <!-- TODO: Update blank fragment layout -->
-    <TextView
+    <!-- Tudo em coluna: o FrameLayout sozinho punha o cabeçalho, as abas e a lista uns por cima dos outros -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:text="@string/hello_blank_fragment" />
+        android:orientation="vertical">
+
+        <!-- Cabeçalho -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="20dp">
+
+            <TextView
+                android:id="@+id/tvReservas"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Reservas"
+                android:textAppearance="@style/TextAppearance.PetGest.Title" />
+
+            <TextView
+                android:id="@+id/tvSubtitulo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/n_mero_de_reservas_ativas"
+                android:textAppearance="@style/TextAppearance.PetGest.Lead" />
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/abas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="4dp"
+                app:checkedButton="@id/bAbaAtivas"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/bAbaAtivas"
+                    style="@style/Widget.PetGest.Button.Toggle"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="Ativas" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/bAbaPassadas"
+                    style="@style/Widget.PetGest.Button.Toggle"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:text="Passadas" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+        </LinearLayout>
+
+        <!-- Conteúdo da aba escolhida (ReservasAtivasFragment ou ReservasPassadaFragment); ocupa o resto do ecrã -->
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/conteudo2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- Laranja: a ação principal deste ecrã. Fica no FrameLayout para flutuar por cima da lista -->
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/bAdicionar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:text="Fazer reserva"
+        android:textColor="@color/pg_navy"
+        android:textStyle="bold"
+        app:backgroundTint="@color/pg_orange"
+        app:icon="@drawable/ic_add"
+        app:iconTint="@color/pg_navy" />
 
 </FrameLayout>

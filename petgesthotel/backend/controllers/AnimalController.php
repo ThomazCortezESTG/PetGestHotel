@@ -87,15 +87,23 @@ class AnimalController extends Controller
         $response->headers->set('Cache-Control', 'private, max-age=86400');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
 
-        return $response->sendFile($path, $model->foto, [
-            'mimeType' => str_ends_with($model->foto, '.webp') ? 'image/webp' : 'image/jpeg',
-            'inline' => true,
-        ]);
+        return $this->enviarFicheiro($path, $model->foto, str_ends_with($model->foto, '.webp') ? 'image/webp' : 'image/jpeg');
     }
 
+    private function enviarFicheiro(string $path, string $nome, string $mime): Response
+    {
+        $response = Yii::$app->response;
+        // dados privados: o browser pode guardar, mas nenhum proxy pelo caminho
+        $response->headers->set('Cache-Control', 'private, max-age=86400');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+
+        return $response->sendFile($path, $nome, ['mimeType' => $mime, 'inline' => true]);
+    }
     /**
      * Creates a new Animal model.
      * If creation is successful, the browser will be redirected to the 'view' page.
+     * The trigger of DB refuses to INSERT and the error appears on the form.
      * @return string|\yii\web\Response
      */
     public function actionCreate()
@@ -103,8 +111,16 @@ class AnimalController extends Controller
         $model = new Animal();
 
         if ($this->request->isPost) {
-            if ($model->load($this->request->post()) && $model->save()) {
-                return $this->redirect(['view', 'id' => $model->id]);
+            try {
+                if ($model->load($this->request->post()) && $model->save()) {
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+            } catch (\yii\db\Exception $e) {
+                // SQLSTATE 45000 = recusado pelo trigger (SIGNAL): mostra a mensagem dele
+                if (($e->errorInfo[0] ?? null) !== '45000') {
+                    throw $e;
+                }
+                Yii::$app->session->setFlash('error', $e->errorInfo[2]);
             }
         } else {
             $model->loadDefaultValues();
