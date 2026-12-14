@@ -25,7 +25,6 @@ public class HomeFragment extends Fragment {
 
     private EditText etDataEntrada;
     private EditText etDataSaida;
-    private Spinner spinnerAnimal;
 
     private final Calendar calEntrada = Calendar.getInstance();
     private final Calendar calSaida = Calendar.getInstance();
@@ -57,9 +56,7 @@ public class HomeFragment extends Fragment {
 
         etDataEntrada = view.findViewById(R.id.etDataEntrada);
         etDataSaida = view.findViewById(R.id.etDataSaida);
-        spinnerAnimal = view.findViewById(R.id.spinnerAnimal);
 
-        configurarSpinnerAnimal();
         configurarSeletoresData();
 
         // Navegação para Login
@@ -90,7 +87,6 @@ public class HomeFragment extends Fragment {
                 tiposAnimal
         );
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerAnimal.setAdapter(adapter);
     }
 
     private void configurarSeletoresData() {
@@ -139,7 +135,6 @@ public class HomeFragment extends Fragment {
     private void verificarDisponibilidade() {
         String dataEntrada = etDataEntrada.getText().toString().trim();
         String dataSaida = etDataSaida.getText().toString().trim();
-        String animal = spinnerAnimal.getSelectedItem().toString();
 
         if (TextUtils.isEmpty(dataEntrada)) {
             Toast.makeText(requireContext(), "Selecione a data de entrada.", Toast.LENGTH_SHORT).show();
@@ -155,7 +150,6 @@ public class HomeFragment extends Fragment {
         Intent intent = new Intent(requireContext(), LoginActivity.class);
         intent.putExtra("data_entrada", dataEntrada);
         intent.putExtra("data_saida", dataSaida);
-        intent.putExtra("tipo_animal", animal);
         startActivity(intent);
     }
 }

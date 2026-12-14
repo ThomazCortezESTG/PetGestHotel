@@ -95,13 +95,6 @@ $servicos = [
                 <label for="pg-saida">Saída</label>
                 <input id="pg-saida" name="saida" type="date" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" required>
             </div>
-            <div class="pg-field pg-field--small">
-                <label for="pg-animal">Animal</label>
-                <select id="pg-animal" name="tipo">
-                    <option value="cao">Cão</option>
-                    <option value="gato">Gato</option>
-                </select>
-            </div>
             <button type="submit" class="pg-btn pg-btn--primary">Ver disponibilidade</button>
         </form>
     </div>
