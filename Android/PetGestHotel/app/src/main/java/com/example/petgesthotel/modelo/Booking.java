@@ -1,51 +1,88 @@
 package com.example.petgesthotel.modelo;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 
 public class Booking {
-    public static int autoincrementId = 1;
-    private Date datainicio,datafim;
-    private int id,id_user;
-    private String status,motivo_rejeicao;
+    private int id, id_user;
+    private Date datainicio, datafim;
+    private String status, statusLabel, motivo_rejeicao;
     private float preco;
+    private List<String> animais = new ArrayList<>();
 
-    public int getId_user() {
-        return id_user;
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
+
+    public int getId_user() { return id_user; }
+    public void setId_user(int id_user) { this.id_user = id_user; }
+
+    public Date getDatainicio() { return datainicio; }
+    public void setDatainicio(Date datainicio) { this.datainicio = datainicio; }
+
+    public Date getDatafim() { return datafim; }
+    public void setDatafim(Date datafim) { this.datafim = datafim; }
+
+    public float getPreco() { return preco; }
+    public void setPreco(float preco) { this.preco = preco; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    /** Texto para mostrar ("Em curso"); se o servidor não o enviar, usa o valor bruto. */
+    public String getStatusLabel() { return statusLabel != null ? statusLabel : status; }
+
+    public String getMotivo_rejeicao() { return motivo_rejeicao; }
+    public void setMotivo_rejeicao(String motivo) { this.motivo_rejeicao = motivo; }
+
+    public List<String> getAnimais() { return animais; }
+
+    public boolean isAtiva() {
+        return "pendente".equalsIgnoreCase(status)
+                || "confirmada".equalsIgnoreCase(status)
+                || "em_curso".equalsIgnoreCase(status);
     }
 
-    public void setId_user(int id_user) {
-        this.id_user = id_user;
+    public boolean isPassada() {
+        return !isAtiva();
     }
 
-    public Date getDatainicio() {
-        return datainicio;
+    public static Booking fromJson(JSONObject json) throws JSONException {
+        Booking b = new Booking();
+        b.id = json.getInt("id");
+        b.id_user = json.optInt("id_user");
+        b.datainicio = lerData(Json.texto(json, "datainicio"));
+        b.datafim = lerData(Json.texto(json, "datafim"));
+        b.preco = (float) json.optDouble("preco", 0);
+        b.status = Json.texto(json, "status");
+        b.statusLabel = Json.texto(json, "status_label");
+        b.motivo_rejeicao = Json.texto(json, "motivo_rejeicao");
+
+        JSONArray lista = json.optJSONArray("animais");
+        if (lista != null) {
+            for (int i = 0; i < lista.length(); i++) {
+                String nome = lista.optString(i, null);
+                if (nome != null) {
+                    b.animais.add(nome);
+                }
+            }
+        }
+        return b;
     }
 
-    public void setDatainicio(Date datainicio) {
-        this.datainicio = datainicio;
-    }
-
-    public Date getDatafim() {
-        return datafim;
-    }
-
-    public void setDatafim(Date datafim) {
-        this.datafim = datafim;
-    }
-
-    public float getPreco() {
-        return preco;
-    }
-
-    public void setPreco(float preco) {
-        this.preco = preco;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public String getMotivo_rejeicao() {
-        return motivo_rejeicao;
+    private static Date lerData(String texto) {
+        if (texto == null) return null;
+        try {
+            return new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(texto);
+        } catch (ParseException e) {
+            return null;
+        }
     }
 }

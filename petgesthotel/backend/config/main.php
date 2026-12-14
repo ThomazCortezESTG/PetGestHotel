@@ -67,6 +67,14 @@ return [
                     ],
                 ],
                 [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => ['api/bookings' => 'api/booking'],
+                    'extraPatterns' => [
+                        'GET ativas' => 'ativas',
+                        'GET passadas' => 'passadas',
+                    ],
+                ],
+                [
                     'class' => \yii\rest\UrlRule::class,
                     'controller' => ['api/racas' => 'api/raca'],
                     'only' => ['index', 'view', 'options'],

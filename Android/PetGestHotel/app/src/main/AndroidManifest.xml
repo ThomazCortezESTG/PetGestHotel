@@ -1,27 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools" >
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- a app fala com a API do PetGestHotel -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Android 17+: ligar a endereços da rede local (o WAMP em 10.0.2.2 / 192.168.x.x)
-         precisa desta permissão, pedida em tempo de execução (ver ApiActivity) -->
+    <!--
+         Android 17+: ligar a endereços da rede local (o WAMP em 10.0.2.2 / 192.168.x.x)
+         precisa desta permissão, pedida em tempo de execução (ver ApiActivity)
+    -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
-        android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PetGestHotel" >
+        android:theme="@style/Theme.PetGestHotel">
         <activity
             android:name=".LoginActivity"
             android:exported="true"
-            android:windowSoftInputMode="adjustResize" >
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -49,8 +51,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- Partilha ficheiros da cache com outras apps: a câmara grava a fotografia tirada
-             e o visualizador de PDF/imagens abre os documentos de vacinas (ver Ficheiros.java) -->
+        <!--
+             Partilha ficheiros da cache com outras apps: a câmara grava a fotografia tirada
+             e o visualizador de PDF/imagens abre os documentos de vacinas (ver Ficheiros.java)
+        -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.ficheiros"
@@ -60,6 +64,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/ficheiros_paths" />
         </provider>
+
+        <activity
+            android:name=".ReservaFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

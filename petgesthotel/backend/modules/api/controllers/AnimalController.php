@@ -45,7 +45,9 @@ class AnimalController extends ActiveController
     public function behaviors(): array
     {
         $behaviors = parent::behaviors();
-        $behaviors['authenticator'] = Module::authenticator();
+        $behaviors['authenticator'] = [
+            'class' => \yii\filters\auth\HttpBearerAuth::class,
+        ];
         return $behaviors;
     }
 
