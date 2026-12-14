@@ -212,29 +212,6 @@
                                 </LinearLayout>
                             </LinearLayout>
 
-                            <!-- Tipo de Animal -->
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Animal"
-                                android:textColor="@color/pg_navy"
-                                android:textSize="12sp"
-                                android:textStyle="bold"
-                                android:layout_marginTop="12dp"
-                                android:layout_marginBottom="4dp" />
-
-                            <FrameLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="48dp"
-                                android:background="@drawable/bg_input_box">
-
-                                <Spinner
-                                    android:id="@+id/spinnerAnimal"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:paddingHorizontal="8dp" />
-                            </FrameLayout>
-
                             <androidx.appcompat.widget.AppCompatButton
                                 android:id="@+id/btnVerDisponibilidade"
                                 android:layout_width="match_parent"
