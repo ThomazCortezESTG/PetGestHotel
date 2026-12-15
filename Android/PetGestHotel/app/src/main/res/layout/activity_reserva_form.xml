@@ -34,13 +34,6 @@
             <!-- Fotografia: a medalha de coleira (como na lista) até haver foto -->
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Nova Reserva"
-                android:textAppearance="@style/TextAppearance.PetGest.Section" />
-
-            <TextView
                 android:id="@+id/textView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -128,63 +121,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:layout_marginBottom="8dp"
-                android:text="Saúde e cuidados"
+                android:text="Serviços extra"
                 android:textAppearance="@style/TextAppearance.PetGest.Section" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilObservacoes"
-                style="@style/Widget.PetGest.TextInput"
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvServicos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:hint="Observações"
-                app:counterEnabled="true"
-                app:counterMaxLength="255"
-                app:placeholderText="Alergias, medos, alimentação…">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etObservacoes"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="top"
-                    android:inputType="textCapSentences|textMultiLine"
-                    android:maxLength="255"
-                    android:minLines="3" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <!-- Documentos de vacinas, como no site: PDF ou imagem, até 5 por animal.
-                 As mudanças só vão para o servidor ao carregar em "Guardar". -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Boletim de vacinas"
-                android:textAppearance="@style/TextAppearance.PetGest.Section" />
-
-            <TextView
-                android:id="@+id/tvDocsAjuda"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Fotografe o boletim ou junte um PDF (até 5)."
-                android:textColor="@color/pg_ink_2"
-                android:textSize="13sp" />
-
-            <LinearLayout
-                android:id="@+id/listaDocumentos"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/bJuntarDocumento"
-                style="@style/Widget.PetGest.Button.Outline"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="Juntar documento"
-                app:icon="@drawable/ic_attach_file"
-                app:iconGravity="textStart"
-                app:iconSize="20dp" />
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bGuardar"
@@ -192,20 +137,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="24dp"
-                android:text="Guardar" />
+                android:text="Reservar" />
 
             <!-- Só ao editar -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/bRemover"
-                style="@style/Widget.PetGest.Button.Danger"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="28dp"
-                android:text="Remover animal"
-                android:visibility="gone"
-                app:icon="@drawable/ic_delete"
-                app:iconGravity="textStart"
-                tools:visibility="visible" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

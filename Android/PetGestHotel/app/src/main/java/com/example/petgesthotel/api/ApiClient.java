@@ -21,7 +21,9 @@ import com.example.petgesthotel.modelo.Animal;
 import com.example.petgesthotel.modelo.Conversa;
 import com.example.petgesthotel.modelo.Documento;
 import com.example.petgesthotel.modelo.Mensagem;
+import com.example.petgesthotel.modelo.Quarto;
 import com.example.petgesthotel.modelo.Raca;
+import com.example.petgesthotel.modelo.ServicoExtra;
 import com.example.petgesthotel.modelo.User;
 import com.example.petgesthotel.modelo.UserProfile;
 import com.example.petgesthotel.modelo.Booking;
@@ -58,7 +60,7 @@ public class ApiClient {
      * Para mudar de servidor basta trocar esta linha. Um endereço novo tem de ser
      * juntado também a res/xml/network_security_config.xml (por ser HTTP).
      */
-    public static final String BASE_URL = WAMP_LOCAL;
+    public static final String BASE_URL = SERVIDOR;
 
     /** 10 s de espera e sem repetir: repetir um registo criava a conta e depois dizia "já existe". */
     private static final int TIMEOUT_MS = 10000;
@@ -615,6 +617,14 @@ public class ApiClient {
         pedir(Request.Method.GET, "bookings/passadas", null, ApiClient::lerBookings, callback);
     }
 
+    public void listarQuartos(Callback<List<Quarto>> callback) {
+        pedir(Request.Method.GET, "quartos", null, ApiClient::lerQuartos, callback);
+    }
+
+    public void listarServicosExtras(Callback<List<ServicoExtra>> callback) {
+        pedir(Request.Method.GET, "servicos-extras", null, ApiClient::lerServicosExtras, callback);
+    }
+
     private static List<Booking> lerBookings(String corpo) throws JSONException {
         JSONArray lista = new JSONArray(corpo);
         List<Booking> bookings = new ArrayList<>();
@@ -622,5 +632,23 @@ public class ApiClient {
             bookings.add(Booking.fromJson(lista.getJSONObject(i)));
         }
         return bookings;
+    }
+
+    private static List<Quarto> lerQuartos(String corpo) throws JSONException {
+        JSONArray arr = new JSONArray(corpo);
+        List<Quarto> lista = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            lista.add(Quarto.fromJson(arr.getJSONObject(i)));
+        }
+        return lista;
+    }
+
+    private static List<ServicoExtra> lerServicosExtras(String corpo) throws JSONException {
+        JSONArray arr = new JSONArray(corpo);
+        List<ServicoExtra> lista = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            lista.add(ServicoExtra.fromJson(arr.getJSONObject(i)));
+        }
+        return lista;
     }
 }

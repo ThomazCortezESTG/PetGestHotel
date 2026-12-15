@@ -78,5 +78,6 @@
             android:visibility="gone"
             tools:text="Motivo: sem disponibilidade"
             tools:visibility="visible" />
+
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

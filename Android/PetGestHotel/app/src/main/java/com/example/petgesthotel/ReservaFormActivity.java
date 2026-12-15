@@ -2,6 +2,7 @@ package com.example.petgesthotel;
 
 import android.app.DatePickerDialog;
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -9,15 +10,30 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.GridLayoutManager;
 
+import com.example.petgesthotel.adaptadores.AnimalRecyclerAdaptador;
+import com.example.petgesthotel.adaptadores.ServicosRecyclerAdaptador;
+import com.example.petgesthotel.api.ApiClient;
+import com.example.petgesthotel.api.ApiErro;
 import com.example.petgesthotel.databinding.ActivityReservaFormBinding;
+import com.example.petgesthotel.modelo.Animal;
+import com.example.petgesthotel.modelo.ServicoExtra;
 
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 
 public class ReservaFormActivity extends AppCompatActivity {
 
+    private ServicosRecyclerAdaptador servicosAdapter;
+    private AnimalRecyclerAdaptador animaisAdapter;
     private ActivityReservaFormBinding binding;
+    private ApiClient apiClient;
+
+    private List<Animal> listaAnimais = new ArrayList<>();
+    private Animal animalSelecionado = null;
     private String dataInicioApi = null;
     private String dataFimApi = null;
     private Calendar calendarioInicio = null;
@@ -36,6 +52,14 @@ public class ReservaFormActivity extends AppCompatActivity {
             return insets;
         });
 
+        // 1. Inicializar o ApiClient (usa new ApiClient(this) se não for Singleton)
+        apiClient = ApiClient.getInstance(this);
+
+        // 2. Instanciar o adaptador ANTES de o passar ao RecyclerView
+        servicosAdapter = new ServicosRecyclerAdaptador();
+        binding.rvServicos.setLayoutManager(new GridLayoutManager(this, 2));
+        binding.rvServicos.setAdapter(servicosAdapter);
+
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.toolbar.setTitle("Nova reserva");
 
@@ -46,6 +70,55 @@ public class ReservaFormActivity extends AppCompatActivity {
         binding.tilFim.setEndIconOnClickListener(v -> abrirDatePickerFim());
 
         binding.bGuardar.setOnClickListener(v -> validarEGuardar());
+
+        binding.acSeuAnimal.setOnItemClickListener((parent, view, position, id) -> {
+            animalSelecionado = listaAnimais.get(position);
+            binding.tilSeuAnimal.setError(null);
+        });
+
+        // 3. Carregar os serviços da API
+        carregarServicos();
+        carregarMeusAnimais();
+    }
+
+    private void carregarServicos() {
+        apiClient.listarServicosExtras(new ApiClient.Callback<List<ServicoExtra>>() {
+            @Override
+            public void onSucesso(List<ServicoExtra> servicos) {
+                servicosAdapter.setServicos(servicos);
+            }
+
+            @Override
+            public void onErro(ApiErro erro) {
+                Toast.makeText(ReservaFormActivity.this, erro.mensagem, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void carregarMeusAnimais() {
+        apiClient.listarAnimais(new ApiClient.Callback<List<Animal>>() {
+            @Override
+            public void onSucesso(List<Animal> animais) {
+                listaAnimais = animais != null ? animais : new ArrayList<>();
+
+                List<String> nomes = new ArrayList<>();
+                for (Animal a : listaAnimais) {
+                    nomes.add(a.getNome());
+                }
+
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                        ReservaFormActivity.this,
+                        android.R.layout.simple_dropdown_item_1line,
+                        nomes
+                );
+                binding.acSeuAnimal.setAdapter(adapter);
+            }
+
+            @Override
+            public void onErro(ApiErro erro) {
+                Toast.makeText(ReservaFormActivity.this, erro.mensagem, Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void abrirDatePickerInicio() {
@@ -69,10 +142,8 @@ public class ReservaFormActivity extends AppCompatActivity {
                 base.get(Calendar.DAY_OF_MONTH)
         );
 
-        // Limite mínimo: hoje
         dialog.getDatePicker().setMinDate(hoje.getTimeInMillis());
 
-        // Limite máximo: data de check-out (se já tiver sido escolhida)
         if (calendarioFim != null) {
             Calendar maxFim = (Calendar) calendarioFim.clone();
             maxFim.set(Calendar.HOUR_OF_DAY, 23);
@@ -124,6 +195,10 @@ public class ReservaFormActivity extends AppCompatActivity {
     }
 
     private void validarEGuardar() {
+        if (animalSelecionado == null) {
+            binding.tilSeuAnimal.setError("Selecione um animal");
+            return;
+        }
         if (dataInicioApi == null) {
             binding.tilInicio.setError("Obrigatório");
             return;
@@ -132,6 +207,15 @@ public class ReservaFormActivity extends AppCompatActivity {
             binding.tilFim.setError("Obrigatório");
             return;
         }
-        Toast.makeText(this, "Reserva: " + dataInicioApi + " até " + dataFimApi, Toast.LENGTH_SHORT).show();
+
+        List<Integer> servicosSelecionados = servicosAdapter.getServicosSelecionados();
+
+        Toast.makeText(
+                this,
+                "Animal ID: " + animalSelecionado.getId()
+                        + " | " + dataInicioApi + " até " + dataFimApi
+                        + " | Serviços: " + servicosSelecionados,
+                Toast.LENGTH_SHORT
+        ).show();
     }
 }
