@@ -46,7 +46,6 @@ public class ReservasAtivasFragment extends Fragment {
         binding.carregar.setVisibility(View.VISIBLE);
         binding.erro.setVisibility(View.GONE);
 
-        // AJUSTAR: o método do teu ApiClient que devolve as reservas
         ApiClient.getInstance(requireContext()).listarReservasAtivas(new ApiClient.Callback<List<Booking>>() {
             @Override
             public void onSucesso(List<Booking> ativas) {

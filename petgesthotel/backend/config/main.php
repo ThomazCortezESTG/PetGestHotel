@@ -100,6 +100,17 @@ return [
                         'POST {id}/lida' => 'lida',
                     ],
                 ],
+                [
+                    'class' => \yii\rest\UrlRule::class,
+                    'controller' => ['api/quartos' => 'api/quarto'],
+                    'only' => ['index', 'view', 'options'],
+                ],
+                [
+                    'class' => \yii\rest\UrlRule::class,
+                    'controller' => ['api/servicos-extras' => 'api/servico-extra'],
+                    'pluralize' => false,
+                    'only' => ['index', 'view', 'options'],
+                ],
             ],
         ],
     ],

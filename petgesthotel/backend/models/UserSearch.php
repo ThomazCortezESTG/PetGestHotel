@@ -48,12 +48,11 @@ class UserSearch extends User
         $userTable = User::tableName();
 
         $query = User::find();
-        $query->andWhere(['!=', $userTable . '.status', 0]);
+        // Removido o andWhere(['!=', 'status', 0]) para permitir filtrar por Inativo (0)
         $query->orderBy([$userTable . '.id' => SORT_DESC]);
         $query->joinWith(['userProfile']);
         $query->leftJoin('auth_assignment', 'auth_assignment.user_id = ' . $userTable . '.id');
-
-        // add conditions that should always apply here
+        $query->distinct();
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
@@ -62,8 +61,6 @@ class UserSearch extends User
         $this->load($params, $formName);
 
         if (!$this->validate()) {
-            // uncomment the following line if you do not want to return any records when validation fails
-            // $query->where('0=1');
             return $dataProvider;
         }
 
