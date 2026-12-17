@@ -136,7 +136,18 @@ public class LoginActivity extends ApiActivity {
     private void abrirApp() {
         Intent intent = new Intent(this, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+
+        // Veio de "Ver disponibilidade" na apresentação: segue para a reserva com as datas escolhidas
+        String entrada = getIntent().getStringExtra(ReservaFormActivity.EXTRA_ENTRADA);
+        String saida = getIntent().getStringExtra(ReservaFormActivity.EXTRA_SAIDA);
+        if (entrada != null && saida != null) {
+            Intent reserva = new Intent(this, ReservaFormActivity.class);
+            reserva.putExtra(ReservaFormActivity.EXTRA_ENTRADA, entrada);
+            reserva.putExtra(ReservaFormActivity.EXTRA_SAIDA, saida);
+            startActivities(new Intent[]{intent, reserva});
+        } else {
+            startActivity(intent);
+        }
         finish();
     }
 }

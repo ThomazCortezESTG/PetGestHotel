@@ -64,6 +64,11 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /** Muda de aba como se se tocasse na barra de baixo (ex.: "Ver todas" no Início). */
+    public void abrirAba(int idItem) {
+        binding.bottomNav.setSelectedItemId(idItem);
+    }
+
     /** Número laranja no ícone "Mensagens" da barra de baixo (escondido quando é 0). */
     public void mostrarMensagensNovas(int quantas) {
         if (isDestroyed()) {

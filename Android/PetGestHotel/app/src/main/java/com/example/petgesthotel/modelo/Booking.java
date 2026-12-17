@@ -36,13 +36,44 @@ public class Booking {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    /** Texto para mostrar ("Em curso"); se o servidor não o enviar, usa o valor bruto. */
-    public String getStatusLabel() { return statusLabel != null ? statusLabel : status; }
+    /** Texto para mostrar ("Em curso"). A API ainda não o envia: traduz-se aqui, como em Booking::statusLabels(). */
+    public String getStatusLabel() {
+        if (statusLabel != null || status == null) return statusLabel;
+        switch (status) {
+            case "pendente": return "Pendente";
+            case "confirmada": return "Confirmada";
+            case "em_curso": return "Em curso";
+            case "concluida": return "Concluída";
+            case "rejeitada": return "Rejeitada";
+            case "cancelada": return "Cancelada";
+            default: return status;
+        }
+    }
 
     public String getMotivo_rejeicao() { return motivo_rejeicao; }
     public void setMotivo_rejeicao(String motivo) { this.motivo_rejeicao = motivo; }
 
     public List<String> getAnimais() { return animais; }
+
+    /** "Tobias", "Tobias e Mia", "Tobias, Mia e Bolinhas"; "" se a reserva não tiver animais. */
+    public String getNomes() {
+        int n = animais.size();
+        if (n == 0) return "";
+        if (n == 1) return animais.get(0);
+        return String.join(", ", animais.subList(0, n - 1)) + " e " + animais.get(n - 1);
+    }
+
+    /** Noites da estadia, no mínimo 1 (como Booking::getNoites() no site). */
+    public int getNoites() {
+        if (datainicio == null || datafim == null) return 0;
+        // arredondado: na mudança da hora um dos dias tem 23 ou 25 horas
+        return (int) Math.max(1, Math.round((datafim.getTime() - datainicio.getTime()) / 86_400_000.0));
+    }
+
+    /** O check-in está feito: os animais estão no hotel. */
+    public boolean isEmCurso() { return "em_curso".equalsIgnoreCase(status); }
+
+    public boolean isPendente() { return "pendente".equalsIgnoreCase(status); }
 
     public boolean isAtiva() {
         return "pendente".equalsIgnoreCase(status)
