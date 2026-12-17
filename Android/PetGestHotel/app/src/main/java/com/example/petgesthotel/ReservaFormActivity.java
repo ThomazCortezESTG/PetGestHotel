@@ -20,12 +20,18 @@ import com.example.petgesthotel.databinding.ActivityReservaFormBinding;
 import com.example.petgesthotel.modelo.Animal;
 import com.example.petgesthotel.modelo.ServicoExtra;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
 public class ReservaFormActivity extends AppCompatActivity {
+
+    /** Datas já escolhidas noutro ecrã ("aaaa-mm-dd", opcionais): o formulário abre com elas. */
+    public static final String EXTRA_ENTRADA = "entrada";
+    public static final String EXTRA_SAIDA = "saida";
 
     private ServicosRecyclerAdaptador servicosAdapter;
     private AnimalRecyclerAdaptador animaisAdapter;
@@ -76,9 +82,37 @@ public class ReservaFormActivity extends AppCompatActivity {
             binding.tilSeuAnimal.setError(null);
         });
 
+        if (savedInstanceState == null) {
+            preencherDatas(getIntent().getStringExtra(EXTRA_ENTRADA), getIntent().getStringExtra(EXTRA_SAIDA));
+        }
+
         // 3. Carregar os serviços da API
         carregarServicos();
         carregarMeusAnimais();
+    }
+
+    /** Põe no formulário as datas que vieram da apresentação (ver EXTRA_ENTRADA). */
+    private void preencherDatas(String entrada, String saida) {
+        if (entrada == null || saida == null) {
+            return;
+        }
+        try {
+            SimpleDateFormat api = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+            SimpleDateFormat ecra = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+            Calendar inicio = Calendar.getInstance();
+            inicio.setTime(api.parse(entrada));
+            Calendar fim = Calendar.getInstance();
+            fim.setTime(api.parse(saida));
+
+            calendarioInicio = inicio;
+            calendarioFim = fim;
+            dataInicioApi = entrada;
+            dataFimApi = saida;
+            binding.etInicio.setText(ecra.format(inicio.getTime()));
+            binding.etFim.setText(ecra.format(fim.getTime()));
+        } catch (ParseException e) {
+            // datas estragadas: o formulário abre vazio, como sempre
+        }
     }
 
     private void carregarServicos() {

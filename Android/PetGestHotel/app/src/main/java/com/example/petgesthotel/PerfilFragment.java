@@ -32,6 +32,9 @@ import com.example.petgesthotel.modelo.User;
  */
 public class PerfilFragment extends Fragment {
 
+    /** Pedido de outro ecrã (o Início) para abrir já na aba "Animais". */
+    static final String PEDIDO_ANIMAIS = "perfil_animais";
+
     private static final String TAG_EU = "eu";
     private static final String TAG_ANIMAIS = "animais";
 
@@ -108,6 +111,10 @@ public class PerfilFragment extends Fragment {
                 mostrarAba(botao == R.id.bAbaAnimais ? TAG_ANIMAIS : TAG_EU);
             }
         });
+
+        getParentFragmentManager().setFragmentResultListener(
+                PEDIDO_ANIMAIS, getViewLifecycleOwner(),
+                (chave, bundle) -> binding.abas.check(R.id.bAbaAnimais));
     }
 
     private void mostrarAba(String tag) {

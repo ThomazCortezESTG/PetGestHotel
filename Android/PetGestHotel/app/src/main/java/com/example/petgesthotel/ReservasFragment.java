@@ -21,6 +21,9 @@ import com.google.android.material.snackbar.Snackbar;
  */
 public class ReservasFragment extends Fragment {
 
+    /** Pedido de outro ecrã (o Início) para abrir já na aba "Passadas". */
+    static final String PEDIDO_PASSADAS = "reservas_passadas";
+
     public static final String RESULT_ATIVAS = "resultado_reservas_ativas";
     public static final String KEY_NUMERO = "numero";
     private FragmentReservasBinding binding;
@@ -69,6 +72,11 @@ public class ReservasFragment extends Fragment {
                 mostrarAba(id);
             }
         });
+
+        // O Início pediu o histórico ("Ver tudo")
+        getParentFragmentManager().setFragmentResultListener(
+                PEDIDO_PASSADAS, getViewLifecycleOwner(),
+                (chave, bundle) -> binding.abas.check(R.id.bAbaPassadas));
 
         // Na primeira vez abre "Ativas"; ao rodar o ecrã o FragmentManager já repõe a aba que estava aberta
         if (savedInstanceState == null) {

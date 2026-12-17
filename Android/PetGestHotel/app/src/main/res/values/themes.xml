@@ -142,6 +142,51 @@
         <item name="android:height">30dp</item>
     </style>
 
+    <!-- ===== Início: secções com título, link "Ver todas" e lista ===== -->
+    <style name="Widget.PetGest.HomeSeccao" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="Widget.PetGest.HomeSeccao.Cabecalho" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+    </style>
+
+    <style name="Widget.PetGest.HomeSeccao.Titulo" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
+        <item name="android:textAppearance">@style/TextAppearance.PetGest.Section</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="Widget.PetGest.HomeSeccao.Link" parent="Widget.PetGest.Link">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.PetGest.HomeSeccao.Lista" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">24dp</item>
+    </style>
+
     <!-- Títulos das secções do formulário ("Identificação", "Saúde e cuidados") -->
     <style name="TextAppearance.PetGest.Section" parent="TextAppearance.Material3.TitleMedium">
         <item name="fontFamily">@font/bricolage_grotesque</item>
