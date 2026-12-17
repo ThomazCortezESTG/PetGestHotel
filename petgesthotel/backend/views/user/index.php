@@ -85,7 +85,7 @@ $totalInativos = (int) User::find()->where(['status' => 0])->count();
                                 'format' => 'email',
                         ],
                         [
-                                'attribute' => 'papel',
+                                'attribute' => 'role',
                                 'label' => 'Papel',
                                 'filter' => Papeis::lista(),
                                 'format' => 'raw',
@@ -102,11 +102,17 @@ $totalInativos = (int) User::find()->where(['status' => 0])->count();
                         [
                                 'attribute' => 'status',
                                 'label' => 'Estado',
-                                'filter' => [User::STATUS_ACTIVE => 'Ativo', 0 => 'Inativo'],
+                                'filter' => [
+                                        User::STATUS_ACTIVE => 'Ativo',
+                                        User::STATUS_INACTIVE => 'Inativo',
+                                        User::STATUS_DELETED => 'Apagado',
+                                ],
                                 'format' => 'raw',
-                                'value' => static fn ($model) => (int) $model->status === User::STATUS_ACTIVE
-                                        ? '<span class="badge badge-success">Ativo</span>'
-                                        : '<span class="badge badge-secondary">Inativo</span>',
+                                'value' => static fn ($model) => match ((int) $model->status) {
+                                    User::STATUS_ACTIVE => '<span class="badge badge-success">Ativo</span>',
+                                    User::STATUS_INACTIVE => '<span class="badge badge-secondary">Inativo</span>',
+                                    default => '<span class="badge badge-danger">Apagado</span>',
+                                },
                         ],
                         [
                                 'class' => ActionColumn::class,

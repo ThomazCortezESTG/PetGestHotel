@@ -13,27 +13,12 @@ use yii\web\NotFoundHttpException;
 class BookingController extends ActiveController
 {
     public $modelClass = Booking::class;
-
-    public function behaviors(): array
-    {
-        $behaviors = parent::behaviors();
-        $behaviors['authenticator'] = ['class' => HttpBearerAuth::class];
-        $behaviors['access'] = [
-            'class' => AccessControl::class,
-            'rules' => [
-                ['allow' => true, 'roles' => ['viewOwnBooking']],
-            ],
-        ];
-        return $behaviors;
-    }
-
+    private const STATUS_ATIVOS = ['pendente', 'confirmada'];
     public function actions(): array
     {
         $actions = parent::actions();
-        // criar/editar/apagar reservas passa pelo site (preços, pagamento): aqui só leitura
         unset($actions['create'], $actions['update'], $actions['delete']);
 
-        // a lista só traz as reservas do utilizador autenticado
         $actions['index']['prepareDataProvider'] = fn () => new ActiveDataProvider([
             'query' => Booking::find()->where(['id_user' => Yii::$app->user->id]),
         ]);
@@ -41,11 +26,27 @@ class BookingController extends ActiveController
         return $actions;
     }
 
-    /** O "view" de uma reserva de outra pessoa dá 404 (não revela que existe). */
-    public function checkAccess($action, $model = null, $params = []): void
+    /** GET /api/booking/ativas */
+    public function actionAtivas()
     {
-        if ($model !== null && (int) $model->id_user !== (int) Yii::$app->user->id) {
-            throw new NotFoundHttpException('Esta reserva não existe ou não é sua.');
-        }
+        return new ActiveDataProvider([
+            'query' => Booking::find()
+                ->where(['id_user' => Yii::$app->user->id])
+                ->andWhere(['status' => self::STATUS_ATIVOS])
+                ->orderBy(['datainicio' => SORT_ASC]),
+            'pagination' => false,
+        ]);
+    }
+
+    /** GET /api/booking/passadas */
+    public function actionPassadas()
+    {
+        return new ActiveDataProvider([
+            'query' => Booking::find()
+                ->where(['id_user' => Yii::$app->user->id])
+                ->andWhere(['not in', 'status', self::STATUS_ATIVOS])
+                ->orderBy(['datainicio' => SORT_DESC]),
+            'pagination' => false,
+        ]);
     }
 }

@@ -84,6 +84,11 @@ class Booking extends \yii\db\ActiveRecord
             [['id_user'], 'integer'],
             [['status'], 'string', 'max' => 30],
             [['status'], 'in', 'range' => array_keys(self::statusLabels())],
+
+            // A data de início tem de ser hoje ou posterior
+            ['datainicio', 'compare', 'compareValue' => date('Y-m-d'), 'operator' => '>=', 'type' => 'string',
+                'message' => 'A data de início não pode ser anterior a hoje.'],
+
             ['datafim', 'compare', 'compareAttribute' => 'datainicio', 'operator' => '>', 'type' => 'string',
                 'message' => 'A data de fim tem de ser posterior à data de início.'],
         ];
@@ -550,5 +555,15 @@ class Booking extends \yii\db\ActiveRecord
     public function podeSerAvaliada(): bool
     {
         return $this->status === self::STATUS_CONCLUIDA && $this->avaliacao === null;
+    }
+
+    public function fields()
+    {
+        $fields = parent::fields();
+        $fields['animais'] = fn () => array_map(
+            static fn ($a) => $a->nome,
+            $this->animais
+        );
+        return $fields;
     }
 }
