@@ -19,11 +19,17 @@ public class ServicosRecyclerAdaptador extends RecyclerView.Adapter<ServicosRecy
 
     private List<ServicoExtra> lista = new ArrayList<>();
     private final Set<Integer> idsSelecionados = new HashSet<>();
+    private Runnable onSelecaoMudou;
+
+    public void setOnSelecaoMudou(Runnable listener) {
+        this.onSelecaoMudou = listener;
+    }
 
     /** Atualiza a lista vinda da API */
     public void setServicos(List<ServicoExtra> novaLista) {
         this.lista = novaLista != null ? novaLista : new ArrayList<>();
         notifyDataSetChanged();
+        notificarSelecaoMudou();
     }
 
     /** Devolve os IDs dos serviços marcados para enviar no POST da reserva */
@@ -74,12 +80,27 @@ public class ServicosRecyclerAdaptador extends RecyclerView.Adapter<ServicosRecy
             } else {
                 idsSelecionados.remove(servico.getId());
             }
+            notificarSelecaoMudou();
         });
 
-        // Tocar em qualquer parte do card ativa/desativa o switch
         holder.binding.getRoot().setOnClickListener(v ->
                 holder.binding.switchServico.setChecked(!holder.binding.switchServico.isChecked())
         );
+    }
+
+    public void setServicosSelecionados(List<Integer> ids) {
+        idsSelecionados.clear();
+        if (ids != null) {
+            idsSelecionados.addAll(ids);
+        }
+        notifyDataSetChanged();
+        notificarSelecaoMudou();
+    }
+
+    private void notificarSelecaoMudou() {
+        if (onSelecaoMudou != null) {
+            onSelecaoMudou.run();
+        }
     }
 
     @Override

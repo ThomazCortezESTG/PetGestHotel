@@ -61,7 +61,7 @@ public class ApiClient {
      * Para mudar de servidor basta trocar esta linha. Um endereço novo tem de ser
      * juntado também a res/xml/network_security_config.xml (por ser HTTP).
      */
-    public static final String BASE_URL = SERVIDOR;
+    public static final String BASE_URL = WAMP_LOCAL;
 
     /** 10 s de espera e sem repetir: repetir um registo criava a conta e depois dizia "já existe". */
     private static final int TIMEOUT_MS = 10000;
@@ -636,6 +636,78 @@ public class ApiClient {
     /** GET api/bookings/passadas: as concluídas, rejeitadas e canceladas. */
     public void listarReservasPassadas(Callback<List<Booking>> callback) {
         pedir(Request.Method.GET, "bookings/passadas", null, ApiClient::lerBookings, callback);
+    }
+
+    /** POST api/bookings: cria uma nova reserva. */
+    /** POST api/bookings: cria uma nova reserva. */
+    public void criarReserva(int animalId, int quartoId, String dataInicio, String dataFim,
+                             List<Integer> servicosIds, Callback<Booking> callback) {
+        JSONObject corpo = new JSONObject();
+        try {
+            corpo.put("datainicio", dataInicio);
+            corpo.put("datafim", dataFim);
+            JSONArray arrServicos = new JSONArray();
+            if (servicosIds != null) {
+                for (Integer id : servicosIds) {
+                    arrServicos.put(id);
+                }
+            }
+
+            JSONObject itemAnimal = new JSONObject();
+            itemAnimal.put("id_animal", animalId);
+            itemAnimal.put("id_quarto", quartoId);
+            itemAnimal.put("servicos", arrServicos);
+
+            JSONArray arrAnimais = new JSONArray();
+            arrAnimais.put(itemAnimal);
+
+            corpo.put("animais", arrAnimais);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+
+        pedir(Request.Method.POST, "bookings", corpo,
+                resposta -> Booking.fromJson(new JSONObject(resposta)),
+                callback);
+    }
+
+    public void atualizarReserva(int bookingId, int animalId, int quartoId,
+                                 String dataInicio, String dataFim,
+                                 List<Integer> servicosIds, Callback<Booking> callback) {
+        JSONObject corpo = new JSONObject();
+        try {
+            corpo.put("datainicio", dataInicio);
+            corpo.put("datafim", dataFim);
+            JSONArray arrServicos = new JSONArray();
+            if (servicosIds != null) {
+                for (Integer id : servicosIds) {
+                    arrServicos.put(id);
+                }
+            }
+
+            JSONObject itemAnimal = new JSONObject();
+            itemAnimal.put("id_animal", animalId);
+            itemAnimal.put("id_quarto", quartoId);
+            itemAnimal.put("servicos", arrServicos);
+
+            JSONArray arrAnimais = new JSONArray();
+            arrAnimais.put(itemAnimal);
+
+            corpo.put("animais", arrAnimais);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+
+        pedir(Request.Method.PUT, "bookings/" + bookingId, corpo,
+                resposta -> Booking.fromJson(new JSONObject(resposta)),
+                callback);
+    }
+
+    /** POST api/bookings/{id}/cancelar: cancela uma reserva pendente/confirmada sem fatura. */
+    public void cancelarReserva(int bookingId, Callback<Booking> callback) {
+        pedir(Request.Method.POST, "bookings/" + bookingId + "/cancelar", null,
+                resposta -> Booking.fromJson(new JSONObject(resposta)),
+                callback);
     }
 
     public void listarQuartos(Callback<List<Quarto>> callback) {

@@ -72,6 +72,7 @@ return [
                     'extraPatterns' => [
                         'GET ativas' => 'ativas',
                         'GET passadas' => 'passadas',
+                        'POST {id}/cancelar' => 'cancelar',
                     ],
                 ],
                 [
