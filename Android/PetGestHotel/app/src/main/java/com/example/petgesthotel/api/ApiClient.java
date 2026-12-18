@@ -21,6 +21,7 @@ import com.example.petgesthotel.modelo.Animal;
 import com.example.petgesthotel.modelo.Conversa;
 import com.example.petgesthotel.modelo.Documento;
 import com.example.petgesthotel.modelo.Mensagem;
+import com.example.petgesthotel.modelo.Notificacao;
 import com.example.petgesthotel.modelo.Quarto;
 import com.example.petgesthotel.modelo.Raca;
 import com.example.petgesthotel.modelo.ServicoExtra;
@@ -377,6 +378,26 @@ public class ApiClient {
      */
     public void marcarConversaLida(int idConversa) {
         fila.add(new PedidoAutenticado(Request.Method.POST, "conversas/" + idConversa + "/lida", null,
+                Sessao.getToken(contexto), resposta -> { }, erro -> { }));
+    }
+
+    // ---- Notificações (as mesmas do sino do site) ----
+
+    /** GET api/notificacoes: as 30 mais recentes, primeiro as que estão por ler. */
+    public void listarNotificacoes(Callback<List<Notificacao>> callback) {
+        pedir(Request.Method.GET, "notificacoes", null, corpo -> {
+            JSONArray lista = new JSONObject(corpo).getJSONArray("itens");
+            List<Notificacao> notificacoes = new ArrayList<>();
+            for (int i = 0; i < lista.length(); i++) {
+                notificacoes.add(Notificacao.fromJson(lista.getJSONObject(i)));
+            }
+            return notificacoes;
+        }, callback);
+    }
+
+    /** POST api/notificacoes/{id}/lida. Sem callback: se falhar, só continua a aparecer por ler. */
+    public void marcarNotificacaoLida(int id) {
+        fila.add(new PedidoAutenticado(Request.Method.POST, "notificacoes/" + id + "/lida", null,
                 Sessao.getToken(contexto), resposta -> { }, erro -> { }));
     }
 

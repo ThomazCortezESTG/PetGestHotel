@@ -143,6 +143,30 @@ public class ReservaFormActivity extends AppCompatActivity {
         atualizarPrecoTotal();
     }
 
+    /** Põe no formulário as datas que vieram da apresentação (ver EXTRA_ENTRADA). */
+    private void preencherDatas(String entrada, String saida) {
+        if (entrada == null || saida == null) {
+            return;
+        }
+        try {
+            SimpleDateFormat api = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+            SimpleDateFormat ecra = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+            Calendar inicio = Calendar.getInstance();
+            inicio.setTime(api.parse(entrada));
+            Calendar fim = Calendar.getInstance();
+            fim.setTime(api.parse(saida));
+
+            calendarioInicio = inicio;
+            calendarioFim = fim;
+            dataInicioApi = entrada;
+            dataFimApi = saida;
+            binding.etInicio.setText(ecra.format(inicio.getTime()));
+            binding.etFim.setText(ecra.format(fim.getTime()));
+        } catch (ParseException e) {
+            // datas estragadas: o formulário abre vazio, como sempre
+        }
+    }
+
     private void carregarServicos() {
         apiClient.listarServicosExtras(new ApiClient.Callback<List<ServicoExtra>>() {
             @Override

@@ -201,8 +201,8 @@ public class PerfilEuFragment extends Fragment {
         }
         Sessao.terminar(context);
 
-        // Volta ao login e apaga o histórico: o "voltar" já não regressa à app
-        Intent intent = new Intent(context, LoginActivity.class);
+        // Volta à apresentação e apaga o histórico: o "voltar" já não regressa à app
+        Intent intent = new Intent(context, LandingActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         requireActivity().finish();

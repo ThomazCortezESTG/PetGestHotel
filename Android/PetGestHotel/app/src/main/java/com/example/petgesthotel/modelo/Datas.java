@@ -39,6 +39,21 @@ public final class Datas {
         }
     }
 
+    /** "10 dez." a partir de uma data já lida. */
+    public static String diaCurto(Date d) {
+        return d == null ? "" : new SimpleDateFormat("d MMM", PT).format(d);
+    }
+
+    /** Mês abreviado sem ponto ("dez"), para o quadrado com a data das reservas. */
+    public static String mesCurto(Date d) {
+        return d == null ? "" : new SimpleDateFormat("MMM", PT).format(d).replace(".", "");
+    }
+
+    /** Dias de calendário que faltam (0 = hoje, negativo = já passou). */
+    public static int diasAte(Date d) {
+        return -diasAtras(d);
+    }
+
     /** Hora de uma mensagem: "14:03". */
     public static String hora(Date d) {
         return d == null ? "" : new SimpleDateFormat("HH:mm", PT).format(d);

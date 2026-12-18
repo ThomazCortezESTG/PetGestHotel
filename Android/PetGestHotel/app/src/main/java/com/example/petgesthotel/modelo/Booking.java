@@ -50,8 +50,19 @@ public class Booking {
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    /** Texto para mostrar ("Em curso"); se o servidor não o enviar, usa o valor bruto. */
-    public String getStatusLabel() { return statusLabel != null ? statusLabel : status; }
+    /** Texto para mostrar ("Em curso"). A API ainda não o envia: traduz-se aqui, como em Booking::statusLabels(). */
+    public String getStatusLabel() {
+        if (statusLabel != null || status == null) return statusLabel;
+        switch (status) {
+            case "pendente": return "Pendente";
+            case "confirmada": return "Confirmada";
+            case "em_curso": return "Em curso";
+            case "concluida": return "Concluída";
+            case "rejeitada": return "Rejeitada";
+            case "cancelada": return "Cancelada";
+            default: return status;
+        }
+    }
 
     public String getMotivo_rejeicao() { return motivo_rejeicao; }
     public void setMotivo_rejeicao(String motivo) { this.motivo_rejeicao = motivo; }
