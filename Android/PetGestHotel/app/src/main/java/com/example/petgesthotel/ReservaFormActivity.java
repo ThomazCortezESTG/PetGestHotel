@@ -23,6 +23,8 @@ import com.example.petgesthotel.modelo.ServicoExtra;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -32,6 +34,8 @@ import java.util.concurrent.TimeUnit;
 
 public class ReservaFormActivity extends AppCompatActivity {
 
+    public static final String EXTRA_ENTRADA = "entrada";
+    public static final String EXTRA_SAIDA = "saida";
     public static final String EXTRA_BOOKING_ID = "extra_booking_id";
     public static final String EXTRA_ANIMAL_ID = "extra_animal_id";
     public static final String EXTRA_QUARTO_ID = "extra_quarto_id";
@@ -128,7 +132,9 @@ public class ReservaFormActivity extends AppCompatActivity {
             animalSelecionado = listaAnimais.get(position);
             binding.tilSeuAnimal.setError(null);
         });
-
+        if (savedInstanceState == null) {
+            preencherDatas(getIntent().getStringExtra(EXTRA_ENTRADA), getIntent().getStringExtra(EXTRA_SAIDA));
+        }
         binding.acQuarto.setOnItemClickListener((parent, view, position, id) -> {
             quartoSelecionado = listaQuartos.get(position);
             binding.tilQuarto.setError(null);
@@ -142,6 +148,7 @@ public class ReservaFormActivity extends AppCompatActivity {
 
         atualizarPrecoTotal();
     }
+    
 
     /** Põe no formulário as datas que vieram da apresentação (ver EXTRA_ENTRADA). */
     private void preencherDatas(String entrada, String saida) {

@@ -190,7 +190,7 @@ public class HomeFragment extends Fragment {
 
         List<Booking> emCurso = new ArrayList<>();
         Booking proxima = null;
-        for (Booking b : ativas) { // vêm por data de entrada
+        for (Booking b : ativas) {
             if (b.isEmCurso()) {
                 emCurso.add(b);
             } else if (proxima == null && b.getDatafim() != null && Datas.diasAte(b.getDatafim()) >= 0) {
@@ -332,7 +332,6 @@ public class HomeFragment extends Fragment {
         item.tvNota.setText(nota);
         item.tvNota.setVisibility(nota == null ? View.GONE : View.VISIBLE);
         pintarEstado(item, b);
-        // 0 = o hotel ainda não definiu o preço
         item.tvPreco.setText(b.getPreco() > 0 ? String.format(PT, "%.2f €", b.getPreco()) : "");
         item.getRoot().setOnClickListener(aoTocar);
     }

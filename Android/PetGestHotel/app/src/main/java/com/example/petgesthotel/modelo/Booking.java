@@ -69,6 +69,25 @@ public class Booking {
 
     public List<String> getAnimais() { return animais; }
 
+    public String getNomes() {
+        int n = animais.size();
+        if (n == 0) return "";
+        if (n == 1) return animais.get(0);
+        return String.join(", ", animais.subList(0, n - 1)) + " e " + animais.get(n - 1);
+    }
+
+    /** Noites da estadia, no mínimo 1 (como Booking::getNoites() no site). */
+    public int getNoites() {
+        if (datainicio == null || datafim == null) return 0;
+        // arredondado: na mudança da hora um dos dias tem 23 ou 25 horas
+        return (int) Math.max(1, Math.round((datafim.getTime() - datainicio.getTime()) / 86_400_000.0));
+    }
+
+    /** O check-in está feito: os animais estão no hotel. */
+    public boolean isEmCurso() { return "em_curso".equalsIgnoreCase(status); }
+
+    public boolean isPendente() { return "pendente".equalsIgnoreCase(status); }
+
     public List<Integer> getServicosIds() { return servicosIds; }
 
     public boolean isAtiva() {
@@ -133,4 +152,6 @@ public class Booking {
             return null;
         }
     }
+
+
 }
