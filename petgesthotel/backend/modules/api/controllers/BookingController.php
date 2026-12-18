@@ -40,7 +40,7 @@ class BookingController extends ActiveController
                 ],
                 [
                     'allow' => true,
-                    'actions' => ['create'],
+                    'actions' => ['create', 'update', 'cancelar'],
                     'roles' => ['createBooking'],
                 ],
             ],
@@ -79,7 +79,6 @@ class BookingController extends ActiveController
             $booking->id_user = $userId;
             $booking->datainicio = $body['datainicio'];
             $booking->datafim = $body['datafim'];
-            $booking->preco = $body['preco'] ?? 0; // Ou calcula o preço aqui no servidor
             $booking->status = Booking::STATUS_PENDENTE;
 
             if (!$booking->save()) {
@@ -128,7 +127,7 @@ class BookingController extends ActiveController
                     }
                 }
             }
-
+            $booking->calcularPreco();
             $transaction->commit();
             Yii::$app->response->statusCode = 201;
             return $booking;
@@ -173,5 +172,120 @@ class BookingController extends ActiveController
         if ($model !== null && (int) $model->id_user !== (int) Yii::$app->user->id) {
             throw new NotFoundHttpException('Esta reserva não existe ou não é sua.');
         }
+    }
+
+    public function actionUpdate($id)
+    {
+        $userId = Yii::$app->user->id;
+        $booking = Booking::findOne(['id' => $id, 'id_user' => $userId]);
+
+        if (!$booking) {
+            throw new \yii\web\NotFoundHttpException('Reserva não encontrada.');
+        }
+
+        if ($booking->status !== Booking::STATUS_PENDENTE) {
+            throw new BadRequestHttpException('Apenas reservas pendentes podem ser editadas.');
+        }
+
+        $body = Yii::$app->request->getBodyParams();
+
+        if (empty($body['datainicio']) || empty($body['datafim']) || empty($body['animais'])) {
+            throw new BadRequestHttpException('Campos obrigatórios em falta: datainicio, datafim ou animais.');
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+
+        try {
+            $booking->datainicio = $body['datainicio'];
+            $booking->datafim = $body['datafim'];
+
+            if (!$booking->save()) {
+                $transaction->rollBack();
+                Yii::$app->response->statusCode = 422;
+                return ['errors' => $booking->getErrors()];
+            }
+
+            // Apagar serviços e quartos/animais antigos desta reserva
+            $baQuartosAntigos = BookingAnimalQuarto::find()
+                ->select('id')
+                ->where(['id_booking' => $booking->id])
+                ->column();
+
+            if (!empty($baQuartosAntigos)) {
+                BookingAnimalServico::deleteAll(['id_booking_animal' => $baQuartosAntigos]);
+                BookingAnimalQuarto::deleteAll(['id_booking' => $booking->id]);
+            }
+
+            // Inserir novamente os animais, quartos e serviços enviados
+            foreach ($body['animais'] as $item) {
+                $idAnimal = (int) ($item['id_animal'] ?? 0);
+                $idQuarto = (int) ($item['id_quarto'] ?? 0);
+
+                $animalExiste = Animal::find()
+                    ->where(['id' => $idAnimal, 'id_user' => $userId])
+                    ->exists();
+
+                if (!$animalExiste) {
+                    throw new BadRequestHttpException("O animal ID {$idAnimal} não é válido ou não pertence ao utilizador.");
+                }
+
+                $baQuarto = new BookingAnimalQuarto();
+                $baQuarto->id_booking = $booking->id;
+                $baQuarto->id_animal = $idAnimal;
+                $baQuarto->id_quarto = $idQuarto;
+                $baQuarto->datainicio = $booking->datainicio;
+                $baQuarto->datafim = $booking->datafim;
+
+                if (!$baQuarto->save()) {
+                    $transaction->rollBack();
+                    Yii::$app->response->statusCode = 422;
+                    return ['errors' => $baQuarto->getErrors()];
+                }
+
+                if (!empty($item['servicos']) && is_array($item['servicos'])) {
+                    foreach ($item['servicos'] as $idServico) {
+                        $baServico = new BookingAnimalServico();
+                        $baServico->id_booking_animal = $baQuarto->id;
+                        $baServico->id_servico = (int) $idServico;
+
+                        if (!$baServico->save()) {
+                            $transaction->rollBack();
+                            Yii::$app->response->statusCode = 422;
+                            return ['errors' => $baServico->getErrors()];
+                        }
+                    }
+                }
+            }
+            $booking->calcularPreco();
+            $transaction->commit();
+            Yii::$app->response->statusCode = 200;
+            return $booking;
+
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            if ($e instanceof BadRequestHttpException) {
+                throw $e;
+            }
+            throw new ServerErrorHttpException('Erro ao atualizar reserva: ' . $e->getMessage());
+        }
+    }
+
+    /** POST api/bookings/{id}/cancelar */
+    public function actionCancelar($id)
+    {
+        $booking = Booking::findOne(['id' => $id, 'id_user' => Yii::$app->user->id]);
+
+        if (!$booking) {
+            throw new NotFoundHttpException('Reserva não encontrada.');
+        }
+
+        if (!$booking->cancelar()) {
+            $erros = $booking->getFirstErrors();
+            $msg = reset($erros) ?: 'Não foi possível cancelar a reserva.';
+            throw new BadRequestHttpException($msg);
+        }
+
+        Yii::$app->response->statusCode = 200;
+        return $booking;
     }
 }

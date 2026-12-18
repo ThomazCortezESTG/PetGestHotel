@@ -560,10 +560,29 @@ class Booking extends \yii\db\ActiveRecord
     public function fields()
     {
         $fields = parent::fields();
-        $fields['animais'] = fn () => array_map(
-            static fn ($a) => $a->nome,
-            $this->animais
-        );
+
+        $fields['status_label'] = fn () => $this->getStatusLabel();
+
+        $fields['animais'] = function () {
+            $resultado = [];
+            foreach ($this->bookingAnimalQuartos as $baq) {
+                $servicosIds = BookingAnimalServico::find()
+                    ->select('id_servico')
+                    ->where(['id_booking_animal' => $baq->id])
+                    ->column();
+
+                $animal = Animal::findOne($baq->id_animal);
+
+                $resultado[] = [
+                    'id_animal' => (int) $baq->id_animal,
+                    'nome'      => $animal ? $animal->nome : null,
+                    'id_quarto' => (int) $baq->id_quarto,
+                    'servicos'  => array_map('intval', $servicosIds),
+                ];
+            }
+            return $resultado;
+        };
+
         return $fields;
     }
 }
