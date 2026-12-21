@@ -49,6 +49,9 @@ public class PerfilEuFragment extends Fragment {
         Formulario.limparErroAoEscrever(binding.tilNome, binding.tilTelefone, binding.tilNif, binding.tilMorada);
         binding.bGuardar.setOnClickListener(v -> guardar());
         binding.bLogout.setOnClickListener(v -> confirmarLogout());
+        binding.bServidor.setOnClickListener(v -> new ConfigServidor(requireContext(), this::servidorMudou)
+                .aviso("Ao mudar de servidor, a sessão termina e tem de entrar outra vez.")
+                .mostrar());
         binding.erro.bTentar.setOnClickListener(v -> carregar());
 
         carregar();
@@ -204,6 +207,20 @@ public class PerfilEuFragment extends Fragment {
         // Volta à apresentação e apaga o histórico: o "voltar" já não regressa à app
         Intent intent = new Intent(context, LandingActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        requireActivity().finish();
+    }
+
+    /**
+     * Outro servidor = outra base de dados: o token desta sessão não vale lá.
+     * Esquece a sessão e volta ao login, já a apontar para o servidor novo.
+     */
+    private void servidorMudou() {
+        Context context = requireContext();
+        Sessao.terminar(context);
+        Intent intent = new Intent(context, LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        intent.putExtra(LoginActivity.EXTRA_SERVIDOR_MUDOU, true);
         startActivity(intent);
         requireActivity().finish();
     }
