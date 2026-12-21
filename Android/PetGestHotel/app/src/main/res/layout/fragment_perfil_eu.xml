@@ -136,13 +136,24 @@
                 android:layout_marginTop="16dp"
                 android:text="Guardar" />
 
+            <!-- Menu de configuração do servidor da API (ver ConfigServidor) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/bServidor"
+                style="@style/Widget.PetGest.Button.Outline"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="28dp"
+                android:text="Servidor da API"
+                app:icon="@drawable/ic_settings"
+                app:iconGravity="textStart" />
+
             <!-- Vermelho: sair é uma ação "destrutiva" (pede confirmação) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bLogout"
                 style="@style/Widget.PetGest.Button.Danger"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="12dp"
                 android:text="Terminar sessão"
                 app:icon="@drawable/ic_logout"
                 app:iconGravity="textStart" />

@@ -1,6 +1,5 @@
 package com.example.petgesthotel.api;
 
-import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -164,10 +163,9 @@ public final class TempoReal {
 
     // ------------------------------------------------------------------ ligação
 
-    /** O Mosquitto está na mesma máquina que a API (ApiClient.BASE_URL), na porta 1883. */
+    /** O Mosquitto está na mesma máquina que a API (o servidor escolhido, ver Servidor), na porta 1883. */
     private static String endereco() {
-        String host = Uri.parse(ApiClient.BASE_URL).getHost();
-        return "tcp://" + host + ":" + PORTA;
+        return "tcp://" + Servidor.getHost() + ":" + PORTA;
     }
 
     private void ligar() {

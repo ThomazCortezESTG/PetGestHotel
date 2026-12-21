@@ -23,6 +23,9 @@ public class LoginActivity extends ApiActivity {
     /** Posto pelo ApiClient quando a API recusa o token (401): explica porque voltou ao login. */
     public static final String EXTRA_SESSAO_EXPIRADA = "sessao_expirada";
 
+    /** Posto pelo perfil quando se escolhe outro servidor: é preciso entrar nesse servidor. */
+    public static final String EXTRA_SERVIDOR_MUDOU = "servidor_mudou";
+
     private ActivityLoginBinding binding;
 
     @Override
@@ -61,8 +64,16 @@ public class LoginActivity extends ApiActivity {
 
         binding.bLogin.setOnClickListener(v -> entrar());
 
+        // Engrenagem: escolher o servidor da API antes de entrar
+        binding.bServidor.setOnClickListener(v -> new ConfigServidor(this, () ->
+                Snackbar.make(binding.main, "Servidor guardado.", Snackbar.LENGTH_SHORT).show()
+        ).mostrar());
+
         if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_SESSAO_EXPIRADA, false)) {
             Snackbar.make(binding.main, "A sua sessão terminou. Inicie sessão outra vez.",
+                    Snackbar.LENGTH_LONG).show();
+        } else if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_SERVIDOR_MUDOU, false)) {
+            Snackbar.make(binding.main, "Servidor alterado. Inicie sessão neste servidor.",
                     Snackbar.LENGTH_LONG).show();
         }
 
