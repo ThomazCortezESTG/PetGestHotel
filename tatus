@@ -1,0 +1,68 @@
+[1mdiff --git a/Android/PetGestHotel/app/src/main/java/com/example/petgesthotel/HomeFragment.java b/Android/PetGestHotel/app/src/main/java/com/example/petgesthotel/HomeFragment.java[m
+[1mindex c834562..cf6d3b9 100644[m
+[1m--- a/Android/PetGestHotel/app/src/main/java/com/example/petgesthotel/HomeFragment.java[m
+[1m+++ b/Android/PetGestHotel/app/src/main/java/com/example/petgesthotel/HomeFragment.java[m
+[36m@@ -190,7 +190,7 @@[m [mpublic class HomeFragment extends Fragment {[m
+ [m
+         List<Booking> emCurso = new ArrayList<>();[m
+         Booking proxima = null;[m
+[31m-        for (Booking b : ativas) { // vêm por data de entrada[m
+[32m+[m[32m        for (Booking b : ativas) {[m
+             if (b.isEmCurso()) {[m
+                 emCurso.add(b);[m
+             } else if (proxima == null && b.getDatafim() != null && Datas.diasAte(b.getDatafim()) >= 0) {[m
+[1mdiff --git a/Android/PetGestHotel/app/src/main/res/layout/item_home_animal.xml b/Android/PetGestHotel/app/src/main/res/layout/item_home_animal.xml[m
+[1mindex eb491fb..7914d83 100644[m
+[1m--- a/Android/PetGestHotel/app/src/main/res/layout/item_home_animal.xml[m
+[1m+++ b/Android/PetGestHotel/app/src/main/res/layout/item_home_animal.xml[m
+[36m@@ -76,4 +76,4 @@[m
+         android:textSize="15sp"[m
+         android:textStyle="bold"[m
+         tools:text="Tobias" />[m
+[31m-</LinearLayout>[m
+[32m+[m[32m</LinearLayout>[m
+\ No newline at end of file[m
+[1mdiff --git a/Android/PetGestHotel/app/src/main/res/layout/item_home_estadia.xml b/Android/PetGestHotel/app/src/main/res/layout/item_home_estadia.xml[m
+[1mindex 51faa6d..734a22f 100644[m
+[1m--- a/Android/PetGestHotel/app/src/main/res/layout/item_home_estadia.xml[m
+[1m+++ b/Android/PetGestHotel/app/src/main/res/layout/item_home_estadia.xml[m
+[36m@@ -162,4 +162,4 @@[m
+             app:icon="@drawable/ic_chat"[m
+             app:iconGravity="textStart" />[m
+     </LinearLayout>[m
+[31m-</LinearLayout>[m
+[32m+[m[32m</LinearLayout>[m
+\ No newline at end of file[m
+[1mdiff --git a/Android/PetGestHotel/app/src/main/res/layout/item_home_novidade.xml b/Android/PetGestHotel/app/src/main/res/layout/item_home_novidade.xml[m
+[1mindex f1807a0..5a2fa17 100644[m
+[1m--- a/Android/PetGestHotel/app/src/main/res/layout/item_home_novidade.xml[m
+[1m+++ b/Android/PetGestHotel/app/src/main/res/layout/item_home_novidade.xml[m
+[36m@@ -70,4 +70,4 @@[m
+         android:layout_width="match_parent"[m
+         android:layout_height="1dp"[m
+         android:background="@color/pg_line" />[m
+[31m-</LinearLayout>[m
+[32m+[m[32m</LinearLayout>[m
+\ No newline at end of file[m
+[1mdiff --git a/Android/PetGestHotel/app/src/main/res/layout/item_home_passo.xml b/Android/PetGestHotel/app/src/main/res/layout/item_home_passo.xml[m
+[1mindex 2141949..712a5cd 100644[m
+[1m--- a/Android/PetGestHotel/app/src/main/res/layout/item_home_passo.xml[m
+[1m+++ b/Android/PetGestHotel/app/src/main/res/layout/item_home_passo.xml[m
+[36m@@ -82,4 +82,4 @@[m
+                 tools:visibility="visible" />[m
+         </LinearLayout>[m
+     </LinearLayout>[m
+[31m-</com.google.android.material.card.MaterialCardView>[m
+[32m+[m[32m</com.google.android.material.card.MaterialCardView>[m
+\ No newline at end of file[m
+[1mdiff --git a/Android/PetGestHotel/app/src/main/res/layout/item_home_reserva.xml b/Android/PetGestHotel/app/src/main/res/layout/item_home_reserva.xml[m
+[1mindex bd58b63..946be79 100644[m
+[1m--- a/Android/PetGestHotel/app/src/main/res/layout/item_home_reserva.xml[m
+[1m+++ b/Android/PetGestHotel/app/src/main/res/layout/item_home_reserva.xml[m
+[36m@@ -121,4 +121,4 @@[m
+             </LinearLayout>[m
+         </LinearLayout>[m
+     </LinearLayout>[m
+[31m-</com.google.android.material.card.MaterialCardView>[m
+[32m+[m[32m</com.google.android.material.card.MaterialCardView>[m
+\ No newline at end of file[m

@@ -32,8 +32,9 @@ public class Quarto {
 
     @Override
     public String toString() {
-        return categoria + (tier == null ? "" : " · " + tier)
-                + " · " + String.format(java.util.Locale.forLanguageTag("pt-PT"), "%.2f €/noite", preco);
+        return "Tier " + (tier == null ? "" : tier + " - ")
+                +categoria+  ": " +
+                String.format(java.util.Locale.forLanguageTag("pt-PT"), "%.2f €/noite", preco);
     }
 
     public int getId() { return id; }

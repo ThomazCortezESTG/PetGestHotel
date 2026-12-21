@@ -75,15 +75,36 @@ public class ReservasAtivasFragment extends Fragment {
 
     /** Abre o detalhe da reserva. */
     private void abrir(Booking booking) {
-        // TODO: abrir a Activity de detalhe quando existir
-        // Intent intent = new Intent(requireContext(), DetalheReservaActivity.class);
-        // intent.putExtra("id", booking.getId());
-        // startActivity(intent);
+        if ("pendente".equalsIgnoreCase(booking.getStatus())) {
+            Intent intent = new Intent(requireContext(), ReservaFormActivity.class);
+            intent.putExtra(ReservaFormActivity.EXTRA_BOOKING_ID, booking.getId());
+            intent.putExtra(ReservaFormActivity.EXTRA_ANIMAL_ID, booking.getAnimalId());
+            intent.putExtra(ReservaFormActivity.EXTRA_QUARTO_ID, booking.getQuartoId());
+            intent.putExtra(ReservaFormActivity.EXTRA_DATA_INICIO, booking.getDataInicio());
+            intent.putExtra(ReservaFormActivity.EXTRA_DATA_FIM, booking.getDataFim());
+            intent.putIntegerArrayListExtra(
+                    ReservaFormActivity.EXTRA_SERVICOS_IDS,
+                    new ArrayList<>(booking.getServicosIds())
+            );
+            startActivity(intent);
+        } else {
+            android.widget.Toast.makeText(
+                    requireContext(),
+                    "Apenas reservas pendentes podem ser editadas.",
+                    android.widget.Toast.LENGTH_SHORT
+            ).show();
+        }
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
         binding = null;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        carregar();
     }
 }
