@@ -47,6 +47,19 @@
                 android:adjustViewBounds="true"
                 android:contentDescription="PetGestHotel"
                 android:src="@drawable/logo_petgesthotel" />
+
+            <!-- Menu de configuração do servidor da API (ver ConfigServidor) -->
+            <ImageButton
+                android:id="@+id/bServidor"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="12dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Configurar servidor"
+                android:src="@drawable/ic_settings"
+                android:tooltipText="Configurar servidor"
+                app:tint="@color/pg_navy" />
         </FrameLayout>
 
         <!-- Formulário com a altura do conteúdo: os botões ficam logo a seguir aos campos -->

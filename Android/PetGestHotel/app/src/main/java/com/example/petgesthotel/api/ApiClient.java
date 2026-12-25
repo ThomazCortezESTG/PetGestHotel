@@ -15,6 +15,7 @@ import com.android.volley.toolbox.HttpHeaderParser;
 import com.android.volley.toolbox.ImageRequest;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.android.volley.toolbox.JsonRequest;
+import com.android.volley.toolbox.StringRequest;
 import com.android.volley.toolbox.Volley;
 import com.example.petgesthotel.LoginActivity;
 import com.example.petgesthotel.modelo.Animal;
@@ -115,6 +116,49 @@ public class ApiClient {
         return instancia;
     }
 
+    // ---- Servidor ----
+
+    /**
+     * Endereço completo de um pedido: o servidor escolhido no menu de configuração
+     * (ver Servidor) + o caminho (ex.: "auth/login").
+     */
+    private String url(String caminho) {
+        return Servidor.getUrl(contexto) + caminho;
+    }
+
+    /**
+     * Chamado quando o utilizador escolhe outro servidor: esquece o que veio do antigo
+     * (raças e fotografias guardadas) e cancela os pedidos que ainda iam para lá.
+     */
+    public void servidorMudou() {
+        fila.cancelAll(pedido -> true);
+        racas = null;
+        imagens.evictAll();
+    }
+
+    /**
+     * Testa o endereço antes de o guardar: pede api/auth/me sem token.
+     * A API responde 401 ("falta o login"), e isso chega para saber que está lá.
+     * - 200 ou 401: a API do PetGestHotel respondeu;
+     * - 0: nem chegou ao servidor (endereço errado, sem VPN, servidor desligado);
+     * - outro código (ex.: 404): há um servidor, mas o caminho da API está errado.
+     */
+    public void testarServidor(String urlServidor, Callback<Integer> callback) {
+        StringRequest pedido = new StringRequest(Request.Method.GET, urlServidor + "auth/me",
+                resposta -> callback.onSucesso(200),
+                erro -> {
+                    ApiErro apiErro = ApiErro.de(erro);
+                    if (apiErro.status == 401) {
+                        callback.onSucesso(401);
+                    } else {
+                        callback.onErro(apiErro);
+                    }
+                });
+        pedido.setShouldCache(false);
+        pedido.setRetryPolicy(new DefaultRetryPolicy(TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT));
+        fila.add(pedido);
+    }
+
     /** POST api/auth/login. Aceita o nome de utilizador ou o e-mail. */
     public void login(String username, String password, AuthCallback callback) {
         JSONObject corpo = new JSONObject();
@@ -156,7 +200,7 @@ public class ApiClient {
         }
         JsonObjectRequest pedido = new JsonObjectRequest(
                 Request.Method.POST,
-                BASE_URL + "auth/forgot-password",
+                url("auth/forgot-password"),
                 corpo,
                 resposta -> callback.onSucesso(resposta.optString("message")),
                 erro -> callback.onErro(ApiErro.de(erro))
@@ -175,7 +219,7 @@ public class ApiClient {
     public void logout(String token) {
         JsonObjectRequest pedido = new JsonObjectRequest(
                 Request.Method.POST,
-                BASE_URL + "auth/logout",
+                url("auth/logout"),
                 null,
                 resposta -> { },
                 erro -> { }
@@ -314,7 +358,7 @@ public class ApiClient {
     /** Pedido multipart com um ficheiro no campo indicado. */
     private <T> void enviar(String caminho, String campo, Ficheiro ficheiro, Conversor<T> conversor,
                             Callback<T> callback) {
-        fila.add(new PedidoFicheiro(caminho, campo, ficheiro, Sessao.getToken(contexto),
+        fila.add(new PedidoFicheiro(url(caminho), campo, ficheiro, Sessao.getToken(contexto),
                 sucesso(conversor, callback), erro(callback)));
     }
 
@@ -377,7 +421,7 @@ public class ApiClient {
      * Sem callback: se falhar, as mensagens só continuam a contar como novas.
      */
     public void marcarConversaLida(int idConversa) {
-        fila.add(new PedidoAutenticado(Request.Method.POST, "conversas/" + idConversa + "/lida", null,
+        fila.add(new PedidoAutenticado(Request.Method.POST, url("conversas/" + idConversa + "/lida"), null,
                 Sessao.getToken(contexto), resposta -> { }, erro -> { }));
     }
 
@@ -397,7 +441,7 @@ public class ApiClient {
 
     /** POST api/notificacoes/{id}/lida. Sem callback: se falhar, só continua a aparecer por ler. */
     public void marcarNotificacaoLida(int id) {
-        fila.add(new PedidoAutenticado(Request.Method.POST, "notificacoes/" + id + "/lida", null,
+        fila.add(new PedidoAutenticado(Request.Method.POST, url("notificacoes/" + id + "/lida"), null,
                 Sessao.getToken(contexto), resposta -> { }, erro -> { }));
     }
 
@@ -474,7 +518,7 @@ public class ApiClient {
      */
     private <T> void pedir(int metodo, String caminho, JSONObject corpo, Conversor<T> conversor,
                            Callback<T> callback) {
-        fila.add(new PedidoAutenticado(metodo, caminho, corpo, Sessao.getToken(contexto),
+        fila.add(new PedidoAutenticado(metodo, url(caminho), corpo, Sessao.getToken(contexto),
                 sucesso(conversor, callback), erro(callback)));
     }
 
@@ -529,9 +573,9 @@ public class ApiClient {
 
         private final String token;
 
-        PedidoAutenticado(int metodo, String caminho, JSONObject corpo, String token,
+        PedidoAutenticado(int metodo, String url, JSONObject corpo, String token,
                           Response.Listener<String> sucesso, Response.ErrorListener erro) {
-            super(metodo, BASE_URL + caminho, corpo == null ? null : corpo.toString(), sucesso, erro);
+            super(metodo, url, corpo == null ? null : corpo.toString(), sucesso, erro);
             this.token = token;
             // os dados mudam (ex.: depois de editar um animal): nunca usar uma resposta guardada
             setShouldCache(false);
@@ -566,9 +610,9 @@ public class ApiClient {
         private final byte[] corpo;
         private final Response.Listener<String> sucesso;
 
-        PedidoFicheiro(String caminho, String campo, Ficheiro ficheiro, String token,
+        PedidoFicheiro(String url, String campo, Ficheiro ficheiro, String token,
                        Response.Listener<String> sucesso, Response.ErrorListener erro) {
-            super(Request.Method.POST, BASE_URL + caminho, erro);
+            super(Request.Method.POST, url, erro);
             this.token = token;
             this.sucesso = sucesso;
             this.corpo = montarCorpo(campo, ficheiro);
@@ -620,7 +664,7 @@ public class ApiClient {
     private void pedidoAuth(String caminho, JSONObject corpo, AuthCallback callback) {
         JsonObjectRequest pedido = new JsonObjectRequest(
                 Request.Method.POST,
-                BASE_URL + caminho,
+                url(caminho),
                 corpo,
                 resposta -> callback.onSucesso(resposta.optString("token"), resposta.optJSONObject("user")),
                 erro -> callback.onErro(ApiErro.de(erro))
