@@ -148,7 +148,7 @@ public class ReservaFormActivity extends AppCompatActivity {
 
         atualizarPrecoTotal();
     }
-    
+
 
     /** Põe no formulário as datas que vieram da apresentação (ver EXTRA_ENTRADA). */
     private void preencherDatas(String entrada, String saida) {

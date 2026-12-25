@@ -20,6 +20,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.PetGestHotel">
+
         <!-- primeiro ecrã: com sessão guardada passa logo para a MainActivity -->
         <activity
             android:name=".LandingActivity"
@@ -71,6 +72,10 @@
 
         <activity
             android:name=".ReservaFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".MostrarReservaActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
     </application>
