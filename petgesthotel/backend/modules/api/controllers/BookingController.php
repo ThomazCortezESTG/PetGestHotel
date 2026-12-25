@@ -51,7 +51,7 @@ class BookingController extends ActiveController
     public function actions(): array
     {
         $actions = parent::actions();
-        unset($actions['create'], $actions['update'], $actions['delete']);
+        unset($actions['view'], $actions['create'], $actions['update'], $actions['delete']);
 
         $actions['index']['prepareDataProvider'] = fn () => new ActiveDataProvider([
             'query' => Booking::find()
@@ -60,6 +60,47 @@ class BookingController extends ActiveController
         ]);
 
         return $actions;
+    }
+
+    public function actionView($id)
+    {
+        $userId = Yii::$app->user->id;
+        $booking = Booking::findOne(['id' => (int) $id, 'id_user' => $userId]);
+
+        if (!$booking) {
+            throw new NotFoundHttpException('Esta reserva não existe ou não é sua.');
+        }
+
+        $baQuartos = BookingAnimalQuarto::find()
+            ->where(['id_booking' => $booking->id])
+            ->all();
+
+        $animais = [];
+        foreach ($baQuartos as $baq) {
+            $animal = Animal::findOne($baq->id_animal);
+            $servicosIds = BookingAnimalServico::find()
+                ->select('id_servico')
+                ->where(['id_booking_animal' => $baq->id])
+                ->column();
+
+            $animais[] = [
+                'id_animal' => (int) $baq->id_animal,
+                'nome' => $animal ? $animal->nome : null,
+                'id_quarto' => (int) $baq->id_quarto,
+                'servicos' => array_map('intval', $servicosIds),
+            ];
+        }
+
+        return [
+            'id' => (int) $booking->id,
+            'id_user' => (int) $booking->id_user,
+            'datainicio' => $booking->datainicio,
+            'datafim' => $booking->datafim,
+            'preco' => (float) $booking->preco,
+            'status' => $booking->status,
+            'motivo_rejeicao' => $booking->motivo_rejeicao,
+            'animais' => $animais,
+        ];
     }
 
     /** POST api/bookings */
