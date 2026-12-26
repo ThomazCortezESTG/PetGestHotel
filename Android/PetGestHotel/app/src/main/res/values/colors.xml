@@ -14,6 +14,8 @@
 
     <!-- Perfil e animais (as mesmas do site: perfil.css e pet.css) -->
     <color name="pg_teal_soft">#E6F1F2</color>
+    <!-- Calha dos interruptores ligados -->
+    <color name="pg_teal_claro">#A9D3D4</color>
     <color name="pg_teal_dark">#12696B</color>
     <!-- "Remover" do site (.pg-pets__remove) -->
     <color name="pg_perigo">#B42F2A</color>

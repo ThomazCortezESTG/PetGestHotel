@@ -571,13 +571,20 @@ class Booking extends \yii\db\ActiveRecord
                     ->where(['id_booking_animal' => $baq->id])
                     ->column();
 
-                $animal = Animal::findOne($baq->id_animal);
+                // pela relação, e não por Animal::findOne(): assim também encontra os animais arquivados
+                $animal = $baq->animal;
+                $proprias = $baq->temDatasProprias();
 
                 $resultado[] = [
-                    'id_animal' => (int) $baq->id_animal,
-                    'nome'      => $animal ? $animal->nome : null,
-                    'id_quarto' => (int) $baq->id_quarto,
-                    'servicos'  => array_map('intval', $servicosIds),
+                    'id_animal'  => (int) $baq->id_animal,
+                    'nome'       => $animal?->nome,
+                    'especie'    => $animal?->getEspecie(),
+                    'id_quarto'  => (int) $baq->id_quarto,
+                    'quarto'     => $baq->quarto?->getNome(),
+                    'servicos'   => array_map('intval', $servicosIds),
+                    // só quando este animal não fica a estadia toda
+                    'datainicio' => $proprias ? $baq->getEntrada() : null,
+                    'datafim'    => $proprias ? $baq->getSaida() : null,
                 ];
             }
             return $resultado;

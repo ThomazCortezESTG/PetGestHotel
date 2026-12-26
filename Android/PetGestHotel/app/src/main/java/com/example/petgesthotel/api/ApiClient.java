@@ -29,6 +29,7 @@ import com.example.petgesthotel.modelo.ServicoExtra;
 import com.example.petgesthotel.modelo.User;
 import com.example.petgesthotel.modelo.UserProfile;
 import com.example.petgesthotel.modelo.Booking;
+import com.example.petgesthotel.modelo.BookingAnimal;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -683,68 +684,35 @@ public class ApiClient {
     }
 
     /** POST api/bookings: cria uma nova reserva. */
-    /** POST api/bookings: cria uma nova reserva. */
-    public void criarReserva(int animalId, int quartoId, String dataInicio, String dataFim,
-                             List<Integer> servicosIds, Callback<Booking> callback) {
-        JSONObject corpo = new JSONObject();
-        try {
-            corpo.put("datainicio", dataInicio);
-            corpo.put("datafim", dataFim);
-            JSONArray arrServicos = new JSONArray();
-            if (servicosIds != null) {
-                for (Integer id : servicosIds) {
-                    arrServicos.put(id);
-                }
-            }
-
-            JSONObject itemAnimal = new JSONObject();
-            itemAnimal.put("id_animal", animalId);
-            itemAnimal.put("id_quarto", quartoId);
-            itemAnimal.put("servicos", arrServicos);
-
-            JSONArray arrAnimais = new JSONArray();
-            arrAnimais.put(itemAnimal);
-
-            corpo.put("animais", arrAnimais);
-        } catch (JSONException e) {
-            throw new IllegalStateException(e);
-        }
-
-        pedir(Request.Method.POST, "bookings", corpo,
-                resposta -> Booking.fromJson(new JSONObject(resposta)),
-                callback);
+    public void criarReserva(String dataInicio, String dataFim, List<BookingAnimal> animais,
+                             Callback<Booking> callback) {
+        pedir(Request.Method.POST, "bookings", corpoReserva(dataInicio, dataFim, animais),
+                resposta -> Booking.fromJson(new JSONObject(resposta)), callback);
     }
 
-    public void atualizarReserva(int bookingId, int animalId, int quartoId,
-                                 String dataInicio, String dataFim,
-                                 List<Integer> servicosIds, Callback<Booking> callback) {
-        JSONObject corpo = new JSONObject();
+    /**
+     * PUT api/bookings/{id}: altera uma reserva pendente. "animais" tem de trazer TODOS os animais
+     * da reserva, porque a API troca a lista antiga por esta (quem não vier sai da reserva).
+     */
+    public void atualizarReserva(int bookingId, String dataInicio, String dataFim,
+                                 List<BookingAnimal> animais, Callback<Booking> callback) {
+        pedir(Request.Method.PUT, "bookings/" + bookingId, corpoReserva(dataInicio, dataFim, animais),
+                resposta -> Booking.fromJson(new JSONObject(resposta)), callback);
+    }
+
+    private static JSONObject corpoReserva(String dataInicio, String dataFim, List<BookingAnimal> animais) {
         try {
-            corpo.put("datainicio", dataInicio);
-            corpo.put("datafim", dataFim);
-            JSONArray arrServicos = new JSONArray();
-            if (servicosIds != null) {
-                for (Integer id : servicosIds) {
-                    arrServicos.put(id);
-                }
+            JSONArray lista = new JSONArray();
+            for (BookingAnimal animal : animais) {
+                lista.put(animal.toJson());
             }
-
-            JSONObject itemAnimal = new JSONObject();
-            itemAnimal.put("id_animal", animalId);
-            itemAnimal.put("id_quarto", quartoId);
-            itemAnimal.put("servicos", arrServicos);
-
-            JSONArray arrAnimais = new JSONArray();
-            arrAnimais.put(itemAnimal);
-
-            corpo.put("animais", arrAnimais);
+            return new JSONObject()
+                    .put("datainicio", dataInicio)
+                    .put("datafim", dataFim)
+                    .put("animais", lista);
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
-
-        pedir(Request.Method.PUT, "bookings/" + bookingId, corpo,
-                resposta -> Booking.fromJson(new JSONObject(resposta)),
-                callback);
     }
 
     /** POST api/bookings/{id}/cancelar: cancela uma reserva pendente/confirmada sem fatura. */
@@ -789,6 +757,7 @@ public class ApiClient {
         return lista;
     }
 
+    /** GET api/bookings/{id}: a reserva com o quarto e os serviços de cada animal. */
     public void obterReserva(int bookingId, Callback<Booking> callback) {
         pedir(Request.Method.GET, "bookings/" + bookingId, null,
                 resposta -> Booking.fromJson(new JSONObject(resposta)),

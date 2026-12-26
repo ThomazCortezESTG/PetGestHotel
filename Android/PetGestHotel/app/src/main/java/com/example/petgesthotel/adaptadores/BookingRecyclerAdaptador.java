@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.petgesthotel.EtiquetaEstado;
 import com.example.petgesthotel.databinding.ItemReservaBinding;
 import com.example.petgesthotel.modelo.Booking;
 
@@ -75,11 +76,11 @@ public class BookingRecyclerAdaptador
                 if (sb.length() > 0) sb.append('\n');
                 sb.append(nome);
             }
-            binding.tvAnimais.setText(sb.toString());
-            binding.tvAnimais.setVisibility(sb.length() == 0 ? View.GONE : View.VISIBLE);
+            // sem animais (dados antigos), o número da reserva, como no Início
+            binding.tvAnimais.setText(sb.length() == 0 ? "Reserva #" + booking.getId() : sb.toString());
 
             binding.tvDatas.setText(inicio + " → " + fim);
-            binding.tvEstado.setText(estado);
+            EtiquetaEstado.pintar(binding.tvEstado, booking);
             binding.tvPreco.setText(String.format(pt, "%.2f €", booking.getPreco()));
 
             String motivo = booking.getMotivo_rejeicao();

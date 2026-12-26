@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Detalhe de uma reserva (só de leitura): animal, quarto, datas, serviços e total.
+     As linhas dos cartões são criadas no código com item_reserva_linha. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/pg_bg"
     android:orientation="vertical"
-    tools:context=".ReservaFormActivity">
+    tools:context=".MostrarReservaActivity">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
@@ -16,101 +19,255 @@
         app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationIconTint="@color/pg_navy"
         app:titleTextAppearance="@style/TextAppearance.PetGest.Toolbar"
-        tools:title="Tobias" />
+        tools:title="Reserva #12" />
 
-    <androidx.core.widget.NestedScrollView
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <LinearLayout
+        <!-- Só aparece quando a reserva chega da API -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/conteudo"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="24dp">
-
-            <!-- Fotografia: a medalha de coleira (como na lista) até haver foto -->
-
-            <TextView
-                android:id="@+id/textView"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="Animal da reserva:"
-                android:textAppearance="@style/TextAppearance.PetGest.Section" />
-
-            <TextView
-                android:id="@+id/tvAnimal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="AAAAA"
-                android:textAppearance="@style/TextAppearance.PetGest.Section" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="Quarto:"
-                android:textAppearance="@style/TextAppearance.PetGest.Section" />
-
-            <!-- A espécie não é gravada: serve para filtrar as raças (vem da raça principal) -->
-
-            <TextView
-                android:id="@+id/tvTier"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="Premium"
-                android:textAppearance="@style/TextAppearance.PetGest.Section" />
+            android:layout_height="match_parent"
+            android:visibility="gone"
+            tools:visibility="visible">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="24dp">
 
                 <TextView
-                    android:id="@+id/tvDatas"
-                    android:layout_width="0dp"
+                    android:id="@+id/tvEstado"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:textColor="@color/pg_navy"
-                    android:textSize="17sp"
+                    android:background="@drawable/bg_etiqueta"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="2dp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    tools:text="25/11/2026 → 04/12/2026" />
+                    tools:text="Confirmada" />
 
+                <TextView
+                    android:id="@+id/tvMotivo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/pg_perigo"
+                    android:textSize="15sp"
+                    android:visibility="gone"
+                    tools:text="Motivo: sem disponibilidade"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/tvTituloAnimal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Animal da reserva"
+                    android:textAppearance="@style/TextAppearance.PetGest.Section" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pg_line"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:id="@+id/listaAnimais"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingVertical="4dp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Quarto"
+                    android:textAppearance="@style/TextAppearance.PetGest.Section" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pg_line"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:id="@+id/listaQuartos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingVertical="4dp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Datas"
+                    android:textAppearance="@style/TextAppearance.PetGest.Section" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_estadia"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Entrada"
+                            android:textColor="@color/pg_ink_2"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvEntrada"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/pg_navy"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            tools:text="25 nov. 2026" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Saída"
+                            android:textColor="@color/pg_ink_2"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvSaida"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/pg_navy"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            tools:text="25 nov. 2026" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvNoites"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/pg_teal_dark"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        tools:text="9 noites" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Serviços extra"
+                    android:textAppearance="@style/TextAppearance.PetGest.Section" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pg_line"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:id="@+id/listaServicos"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingVertical="4dp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_estadia"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Total"
+                        android:textColor="@color/pg_teal_dark"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPrecoTotal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/bricolage_grotesque"
+                        android:textColor="@color/pg_navy"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        tools:text="80,00 €" />
+                </LinearLayout>
+
+                <!-- Só enquanto a API deixar cancelar -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/bCancelarReserva"
+                    style="@style/Widget.PetGest.Button.Danger"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="24dp"
+                    android:text="Cancelar reserva"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_close"
+                    app:iconGravity="textStart"
+                    tools:visibility="visible" />
             </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp"
-                android:text="Serviços extra"
-                android:textAppearance="@style/TextAppearance.PetGest.Section" />
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/carregar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            app:indicatorColor="@color/pg_teal" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvServicos"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:nestedScrollingEnabled="false"
-                android:overScrollMode="never" />
-            <TextView
-                android:id="@+id/tvPrecoTotal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Total estimado: 0,00 €"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+        <include
+            android:id="@+id/erro"
+            layout="@layout/estado_erro" />
+    </FrameLayout>
 </LinearLayout>

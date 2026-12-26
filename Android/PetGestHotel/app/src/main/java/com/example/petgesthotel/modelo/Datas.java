@@ -44,6 +44,11 @@ public final class Datas {
         return d == null ? "" : new SimpleDateFormat("d MMM", PT).format(d);
     }
 
+    /** "10 dez. 2026": no detalhe da reserva o ano faz falta (há reservas antigas). */
+    public static String dataCompleta(Date d) {
+        return d == null ? "-" : new SimpleDateFormat("d MMM yyyy", PT).format(d);
+    }
+
     /** Mês abreviado sem ponto ("dez"), para o quadrado com a data das reservas. */
     public static String mesCurto(Date d) {
         return d == null ? "" : new SimpleDateFormat("MMM", PT).format(d).replace(".", "");

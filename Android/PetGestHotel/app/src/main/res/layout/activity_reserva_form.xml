@@ -5,6 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/pg_bg"
     android:orientation="vertical"
     tools:context=".ReservaFormActivity">
 
@@ -16,7 +17,7 @@
         app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationIconTint="@color/pg_navy"
         app:titleTextAppearance="@style/TextAppearance.PetGest.Toolbar"
-        tools:title="Tobias" />
+        tools:title="Nova reserva" />
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
@@ -31,22 +32,20 @@
             android:paddingTop="4dp"
             android:paddingBottom="24dp">
 
-            <!-- Fotografia: a medalha de coleira (como na lista) até haver foto -->
-
             <TextView
                 android:id="@+id/textView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
-                android:text="Animal da reserva:"
+                android:text="Animal da reserva"
                 android:textAppearance="@style/TextAppearance.PetGest.Section" />
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilSeuAnimal"
                 style="@style/Widget.PetGest.TextInput.Dropdown"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:hint="Animal">
 
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -56,22 +55,33 @@
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- Só ao editar uma reserva com vários animais -->
+            <TextView
+                android:id="@+id/tvOutros"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_aviso"
+                android:padding="12dp"
+                android:textColor="@color/pg_aviso"
+                android:visibility="gone"
+                tools:text="Esta reserva também inclui: Mel."
+                tools:visibility="visible" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
-                android:text="Quarto:"
+                android:text="Quarto"
                 android:textAppearance="@style/TextAppearance.PetGest.Section" />
-
-            <!-- A espécie não é gravada: serve para filtrar as raças (vem da raça principal) -->
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilQuarto"
                 style="@style/Widget.PetGest.TextInput.Dropdown"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:hint="Nenhum selecionado">
+                android:layout_height="wrap_content"
+                android:hint="Tipo de quarto">
 
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/acQuarto"
@@ -86,7 +96,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:layout_marginBottom="8dp"
-                android:text="Data:"
+                android:text="Datas"
                 android:textAppearance="@style/TextAppearance.PetGest.Section" />
 
             <LinearLayout
@@ -102,8 +112,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:hint="Check-in"
-                    app:endIconDrawable="@android:drawable/ic_menu_my_calendar"
+                    android:hint="Entrada"
+                    app:endIconContentDescription="Escolher a data"
+                    app:endIconDrawable="@drawable/ic_calendar"
                     app:endIconMode="custom">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -123,8 +134,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
-                    android:hint="Check-out"
-                    app:endIconDrawable="@android:drawable/ic_menu_my_calendar"
+                    android:hint="Saída"
+                    app:endIconContentDescription="Escolher a data"
+                    app:endIconDrawable="@drawable/ic_calendar"
                     app:endIconMode="custom">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -151,16 +163,40 @@
                 android:id="@+id/rvServicos"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="-4dp"
+                android:layout_marginEnd="-4dp"
                 android:nestedScrollingEnabled="false"
                 android:overScrollMode="never" />
-            <TextView
-                android:id="@+id/tvPrecoTotal"
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Total estimado: 0,00 €"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_estadia"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="14dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Total estimado"
+                    android:textColor="@color/pg_teal_dark"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPrecoTotal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/bricolage_grotesque"
+                    android:textColor="@color/pg_navy"
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    tools:text="80,00 €" />
+            </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bGuardar"
@@ -172,13 +208,15 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/bCancelarReserva"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.PetGest.Button.Danger"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
                 android:text="Cancelar reserva"
-                android:textColor="@android:color/holo_red_dark"
-                android:visibility="gone" />
+                android:visibility="gone"
+                app:icon="@drawable/ic_close"
+                app:iconGravity="textStart"
+                tools:visibility="visible" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

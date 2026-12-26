@@ -5,7 +5,7 @@ import org.json.JSONObject;
 
 public class Quarto {
     private int id, capacidade;
-    private String categoria, tier;
+    private String nome, categoria, tier;
     private float preco;
 
     public Quarto(int id, String categoria, String tier, int capacidade, float preco) {
@@ -21,21 +21,24 @@ public class Quarto {
     }
 
     public static Quarto fromJson(JSONObject json) throws JSONException {
-        return new Quarto(
+        Quarto q = new Quarto(
                 json.getInt("id"),
                 Json.texto(json, "categoria"),
                 Json.texto(json, "tier"),
                 json.optInt("capacidade", 0),
                 (float) json.optDouble("preco", 0)
         );
+        q.nome = Json.texto(json, "nome");
+        return q;
     }
 
     @Override
     public String toString() {
-        return "Tier " + (tier == null ? "" : tier + " - ")
-                +categoria+  ": " +
-                String.format(java.util.Locale.forLanguageTag("pt-PT"), "%.2f €/noite", preco);
+        return getNome() + " · " + String.format(java.util.Locale.forLanguageTag("pt-PT"), "%.2f €/noite", preco);
     }
+
+    /** "Standard", como no site. Uma API mais antiga não manda o nome: fica a categoria. */
+    public String getNome() { return nome != null ? nome : categoria; }
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
