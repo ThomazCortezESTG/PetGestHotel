@@ -80,6 +80,9 @@ public class Booking {
     /** O check-in está feito: os animais estão no hotel. */
     public boolean isEmCurso() { return "em_curso".equalsIgnoreCase(status); }
 
+    /** O check-out está feito: já se pode avaliar a estadia. */
+    public boolean isConcluida() { return "concluida".equalsIgnoreCase(status); }
+
     public boolean isPendente() { return "pendente".equalsIgnoreCase(status); }
 
     public List<BookingAnimal> getLinhas() { return linhas; }
