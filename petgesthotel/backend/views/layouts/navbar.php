@@ -91,14 +91,21 @@ if (!Yii::$app->user->isGuest) {
                         ?>
                         <a href="<?= Url::to(['/conversa/view', 'id' => $conv->id]) ?>" class="dropdown-item">
                             <!-- Message Start -->
+
+                            <?php
+                            $avatar = $cliente?->userProfile?->avatar;
+                            $baseFrontend = str_replace('/backend/web', '/frontend/web', Url::home(true));
+                            $fotoCliente = $avatar ? $baseFrontend . 'uploads/avatars/' . $avatar : $assetDir . '/img/user1-128x128.jpg';
+                            ?>
                             <div class="media">
-                                <img src="<?= $assetDir ?>/img/user1-128x128.jpg" alt="User Avatar" class="img-size-50 mr-3 img-circle">
+                                <img src="<?= Html::encode($fotoCliente) ?>"
+                                     alt="User Avatar"
+                                     class="img-size-50 mr-3 img-circle"
+                                     style="width: 50px; height: 50px; object-fit: cover;">
                                 <div class="media-body">
                                     <h3 class="dropdown-item-title">
                                         <?= Html::encode($nomeCliente) ?>
-                                        <span class="float-right text-sm <?= empty($conv->id_colaborador) ? 'text-danger' : 'text-muted' ?>">
-                                            <i class="fas fa-circle"></i>
-                                        </span>
+                                        <span class="float-right text-sm <?= empty($conv->id_colaborador) ? 'text-danger' : 'text-muted' ?>"></span>
                                     </h3>
                                     <p class="text-sm"><?= Html::encode(StringHelper::truncate($textoUltima, 35)) ?></p>
                                     <p class="text-sm text-muted"><i class="far fa-clock mr-1"></i> <?= Html::encode($dataUltima) ?></p>
@@ -109,7 +116,7 @@ if (!Yii::$app->user->isGuest) {
                         <div class="dropdown-divider"></div>
                     <?php endforeach; ?>
                 <?php endif; ?>
-                <a href="<?= Url::to(['/conversa/index']) ?>" class="dropdown-item dropdown-footer">Ver Todas as Conversas</a>
+                <a href="<?= Url::to(['/conversa/index']) ?>" class="dropdown-item dropdown-footer">Ver mensagens</a>
             </div>
         </li>
 

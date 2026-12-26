@@ -2,6 +2,7 @@ package com.example.petgesthotel.api;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.example.petgesthotel.db.AnimalDao;
 
 import org.json.JSONObject;
 
@@ -41,6 +42,7 @@ public final class Sessao {
     }
 
     public static String getToken(Context context) {
+
         return prefs(context).getString(TOKEN, null);
     }
 
@@ -50,6 +52,9 @@ public final class Sessao {
 
     /** Esquece o token e os dados guardados (logout). */
     public static void terminar(Context context) {
+
+        new Thread(() -> new AnimalDao(context).limpar()).start();
+
         prefs(context).edit().clear().apply();
     }
 }

@@ -20,14 +20,13 @@ public class Animal {
     private Integer idRacaSecundaria;
     private String vacinas;
     private String observacoes;
-
-    // só leitura
     private String idade;
     private String especie;
     private String raca;
     private String fotoUrl;
 
     public Animal() {
+
     }
 
     public static Animal fromJson(JSONObject json) {
@@ -148,4 +147,25 @@ public class Animal {
     public String getFotoUrl() {
         return fotoUrl;
     }
+    /** Reconstrói um Animal completo a partir da cache local (SQLite). */
+    public static Animal deCache(
+            int id, String nome, String data,
+            Integer idRacaPrincipal, Integer idRacaSecundaria,
+            String vacinas, String observacoes,
+            String idade, String especie, String raca, String fotoUrl) {
+        Animal a = new Animal();
+        a.id = id;
+        a.nome = nome;
+        a.data = data;
+        a.idRacaPrincipal = idRacaPrincipal;
+        a.idRacaSecundaria = idRacaSecundaria;
+        a.vacinas = vacinas;
+        a.observacoes = observacoes;
+        a.idade = idade;
+        a.especie = especie;
+        a.raca = raca;
+        a.fotoUrl = fotoUrl;
+        return a;
+    }
 }
+

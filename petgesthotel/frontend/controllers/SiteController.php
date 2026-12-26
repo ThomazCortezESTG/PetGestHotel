@@ -24,6 +24,7 @@ use yii\web\BadRequestHttpException;
 use yii\web\Controller;
 use yii\web\ErrorAction;
 use yii\web\Response;
+use common\models\Avaliacao;
 
 /**
  * Site controller
@@ -99,7 +100,7 @@ class SiteController extends Controller
         if (!$user->isGuest && !$user->can('accessBackend')) {
             return $this->render('home', $this->dadosHome((int) $user->id));
         }
-        return $this->render('index');
+        return $this->render('index', $this->dadosLanding());
     }
 
     /**
@@ -112,8 +113,29 @@ class SiteController extends Controller
             return $this->redirect(['index']); // para o visitante, a landing já é isto
         }
         $this->layout = 'landing';
-        return $this->render('index');
+        return $this->render('index', $this->dadosLanding());
     }
+
+    /**
+     * Avaliações visíveis para a landing page.
+     */
+    private function dadosLanding(): array
+    {
+        $query = Avaliacao::find()
+            ->with(['user.userProfile'])
+            ->where(['visivel' => true])
+            ->orderBy(['created_at' => SORT_DESC]);
+
+        return [
+            'avaliacoes' => (clone $query)->limit(3)->all(),
+            'totalAvaliacoes' => (int) $query->count(),
+            'mediaAvaliacoes' => Avaliacao::mediaGeral(),
+        ];
+    }
+    /**
+     * Apresentação do hotel (serviços, como funciona, a app, perguntas) para quem já tem conta:
+     * a página inicial do cliente é a área pessoal, por isso os links do menu vêm para aqui.
+     */
 
     /**
      * Lugares livres por quarto entre duas datas (RF-FO-06 / RF-AM-13). Público: serve o formulário
