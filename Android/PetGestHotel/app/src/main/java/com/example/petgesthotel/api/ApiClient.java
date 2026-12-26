@@ -28,6 +28,7 @@ import com.example.petgesthotel.modelo.Raca;
 import com.example.petgesthotel.modelo.ServicoExtra;
 import com.example.petgesthotel.modelo.User;
 import com.example.petgesthotel.modelo.UserProfile;
+import com.example.petgesthotel.modelo.Avaliacao;
 import com.example.petgesthotel.modelo.Booking;
 import com.example.petgesthotel.modelo.BookingAnimal;
 
@@ -755,6 +756,46 @@ public class ApiClient {
             lista.add(ServicoExtra.fromJson(arr.getJSONObject(i)));
         }
         return lista;
+    }
+
+    // ---- Avaliações ----
+
+    /** GET api/avaliacoes: as avaliações que o cliente já fez. */
+    public void listarAvaliacoes(Callback<List<Avaliacao>> callback) {
+        pedir(Request.Method.GET, "avaliacoes", null, Avaliacao::lista, callback);
+    }
+
+    /** POST api/avaliacoes: avalia uma reserva concluída (só uma vez por reserva). */
+    public void criarAvaliacao(int bookingId, int estrelas, String comentario, Callback<Avaliacao> callback) {
+        JSONObject corpo = corpoAvaliacao(estrelas, comentario);
+        try {
+            corpo.put("id_booking", bookingId);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
+        pedir(Request.Method.POST, "avaliacoes", corpo,
+                resposta -> Avaliacao.fromJson(new JSONObject(resposta)), callback);
+    }
+
+    /** PUT api/avaliacoes/{id}: muda as estrelas e o comentário. */
+    public void atualizarAvaliacao(int id, int estrelas, String comentario, Callback<Avaliacao> callback) {
+        pedir(Request.Method.PUT, "avaliacoes/" + id, corpoAvaliacao(estrelas, comentario),
+                resposta -> Avaliacao.fromJson(new JSONObject(resposta)), callback);
+    }
+
+    /** DELETE api/avaliacoes/{id}. */
+    public void apagarAvaliacao(int id, Callback<Void> callback) {
+        pedir(Request.Method.DELETE, "avaliacoes/" + id, null, resposta -> null, callback);
+    }
+
+    private static JSONObject corpoAvaliacao(int estrelas, String comentario) {
+        try {
+            return new JSONObject()
+                    .put("classificacao", estrelas)
+                    .put("comentario", comentario);
+        } catch (JSONException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** GET api/bookings/{id}: a reserva com o quarto e os serviços de cada animal. */

@@ -15,6 +15,7 @@ import com.example.petgesthotel.api.ApiClient;
 import com.example.petgesthotel.api.ApiErro;
 import com.example.petgesthotel.databinding.ActivityMostrarReservaBinding;
 import com.example.petgesthotel.databinding.ItemReservaLinhaBinding;
+import com.example.petgesthotel.modelo.Avaliacao;
 import com.example.petgesthotel.modelo.Booking;
 import com.example.petgesthotel.modelo.BookingAnimal;
 import com.example.petgesthotel.modelo.Datas;
@@ -25,8 +26,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Detalhe de uma reserva que já não se pode editar (GET api/bookings/{id}). É só de leitura:
- * a única ação é cancelar, e só aparece enquanto a API o permitir ("pode_cancelar").
+ * Detalhe de uma reserva que já não se pode editar (GET api/bookings/{id}).
+ * Os dados são só de leitura. Conforme o estado, o cliente ainda pode:
+ * - cancelar, enquanto a API o permitir ("pode_cancelar");
+ * - avaliar a estadia, depois de concluída (api/avaliacoes).
  */
 public class MostrarReservaActivity extends AppCompatActivity {
 
@@ -37,6 +40,10 @@ public class MostrarReservaActivity extends AppCompatActivity {
     private int bookingId = -1;
     private ActivityMostrarReservaBinding binding;
     private ApiClient apiClient;
+    /** A avaliação desta reserva, ou null se ainda não foi feita. */
+    private Avaliacao avaliacao;
+    /** Depois de rodar o ecrã: não trocar o que o cliente estava a escrever pelo que está no servidor. */
+    private boolean manterEscrito;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,7 +53,9 @@ public class MostrarReservaActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets systemBars = insets.getInsets(
+                    // o teclado também conta, para não tapar a caixa do comentário
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
@@ -54,6 +63,9 @@ public class MostrarReservaActivity extends AppCompatActivity {
         apiClient = ApiClient.getInstance(this);
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.bCancelarReserva.setOnClickListener(v -> confirmarCancelamento());
+        binding.bGuardarAvaliacao.setOnClickListener(v -> guardarAvaliacao());
+        binding.bApagarAvaliacao.setOnClickListener(v -> confirmarApagarAvaliacao());
+        manterEscrito = savedInstanceState != null;
         binding.erro.bTentar.setOnClickListener(v -> carregarReserva());
 
         bookingId = getIntent().getIntExtra(EXTRA_BOOKING_ID, -1);
@@ -118,6 +130,9 @@ public class MostrarReservaActivity extends AppCompatActivity {
         binding.bCancelarReserva.setVisibility(b.podeCancelar() ? View.VISIBLE : View.GONE);
 
         carregarServicos(linhas, varios);
+        if (b.isConcluida()) {
+            carregarAvaliacao();
+        }
     }
 
     /** A reserva só traz os ids dos serviços: os nomes e os preços vêm de api/servicos-extras. */
@@ -173,6 +188,120 @@ public class MostrarReservaActivity extends AppCompatActivity {
     private static String datasProprias(BookingAnimal a) {
         return a.getDataInicio() == null ? null
                 : Datas.diaCurto(a.getDataInicio()) + " a " + Datas.diaCurto(a.getDataFim());
+    }
+
+    // ---- Avaliação da estadia ----
+
+    /** Procura a avaliação desta reserva entre as que o cliente já fez. */
+    private void carregarAvaliacao() {
+        apiClient.listarAvaliacoes(new ApiClient.Callback<List<Avaliacao>>() {
+            @Override
+            public void onSucesso(List<Avaliacao> lista) {
+                Avaliacao desta = null;
+                for (Avaliacao a : lista) {
+                    if (a.getIdBooking() == bookingId) {
+                        desta = a;
+                    }
+                }
+                mostrarAvaliacao(desta, !manterEscrito);
+                manterEscrito = false;
+                binding.seccaoAvaliacao.setVisibility(View.VISIBLE);
+            }
+
+            @Override
+            public void onErro(ApiErro erro) {
+                binding.formAvaliacao.setVisibility(View.GONE);
+                binding.tvAvisoAvaliacao.setText("Não foi possível carregar a avaliação. " + erro.mensagem);
+                binding.tvAvisoAvaliacao.setVisibility(View.VISIBLE);
+                binding.seccaoAvaliacao.setVisibility(View.VISIBLE);
+            }
+        });
+    }
+
+    /** a == null: formulário para avaliar pela primeira vez. */
+    private void mostrarAvaliacao(Avaliacao a, boolean preencher) {
+        avaliacao = a;
+        boolean feita = a != null;
+        boolean ocultada = feita && !a.isVisivel();
+
+        binding.tvTituloAvaliacao.setText(feita ? "A sua avaliação" : "Avaliar a estadia");
+        binding.bGuardarAvaliacao.setText(feita ? "Guardar alterações" : "Enviar avaliação");
+        binding.bApagarAvaliacao.setVisibility(feita && !ocultada ? View.VISIBLE : View.GONE);
+        binding.tvAvisoAvaliacao.setText("O hotel ocultou esta avaliação do site.");
+        binding.tvAvisoAvaliacao.setVisibility(ocultada ? View.VISIBLE : View.GONE);
+
+        if (preencher) {
+            binding.estrelas.setRating(feita ? a.getClassificacao() : 0);
+            binding.etComentario.setText(feita ? a.getComentario() : null);
+        }
+    }
+
+    private void guardarAvaliacao() {
+        int estrelas = Math.round(binding.estrelas.getRating());
+        if (estrelas == 0) {
+            Toast.makeText(this, "Escolha entre 1 e 5 estrelas.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String comentario = String.valueOf(binding.etComentario.getText()).trim();
+
+        ocuparAvaliacao(true);
+        ApiClient.Callback<Avaliacao> callback = new ApiClient.Callback<Avaliacao>() {
+            @Override
+            public void onSucesso(Avaliacao guardada) {
+                ocuparAvaliacao(false);
+                Toast.makeText(MostrarReservaActivity.this,
+                        avaliacao == null ? "Obrigado pela sua avaliação!" : "Avaliação atualizada.",
+                        Toast.LENGTH_SHORT).show();
+                mostrarAvaliacao(guardada, true);
+            }
+
+            @Override
+            public void onErro(ApiErro erro) {
+                erroAvaliacao(erro);
+            }
+        };
+        if (avaliacao == null) {
+            apiClient.criarAvaliacao(bookingId, estrelas, comentario, callback);
+        } else {
+            apiClient.atualizarAvaliacao(avaliacao.getId(), estrelas, comentario, callback);
+        }
+    }
+
+    private void confirmarApagarAvaliacao() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Apagar avaliação?")
+                .setMessage("Deixa de aparecer no site. Pode voltar a avaliar esta estadia mais tarde.")
+                .setNegativeButton("Não", null)
+                .setPositiveButton("Sim, apagar", (dialogo, qual) -> apagarAvaliacao())
+                .show();
+    }
+
+    private void apagarAvaliacao() {
+        ocuparAvaliacao(true);
+        apiClient.apagarAvaliacao(avaliacao.getId(), new ApiClient.Callback<Void>() {
+            @Override
+            public void onSucesso(Void nada) {
+                ocuparAvaliacao(false);
+                Toast.makeText(MostrarReservaActivity.this, "Avaliação apagada.", Toast.LENGTH_SHORT).show();
+                mostrarAvaliacao(null, true);
+            }
+
+            @Override
+            public void onErro(ApiErro erro) {
+                erroAvaliacao(erro);
+            }
+        });
+    }
+
+    private void erroAvaliacao(ApiErro erro) {
+        ocuparAvaliacao(false);
+        Toast.makeText(this, erro.mensagem, Toast.LENGTH_LONG).show();
+    }
+
+    /** Durante um pedido os botões ficam desligados, para não o enviar duas vezes. */
+    private void ocuparAvaliacao(boolean ocupado) {
+        binding.bGuardarAvaliacao.setEnabled(!ocupado);
+        binding.bApagarAvaliacao.setEnabled(!ocupado);
     }
 
     private void confirmarCancelamento() {
