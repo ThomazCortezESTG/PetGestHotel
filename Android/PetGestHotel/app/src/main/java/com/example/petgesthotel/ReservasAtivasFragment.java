@@ -16,7 +16,6 @@ import com.example.petgesthotel.api.ApiErro;
 import com.example.petgesthotel.databinding.FragmentReservasAtivasBinding;
 import com.example.petgesthotel.modelo.Booking;
 
-import java.util.ArrayList;
 import java.util.List;
 
 public class ReservasAtivasFragment extends Fragment {
@@ -38,8 +37,7 @@ public class ReservasAtivasFragment extends Fragment {
         adaptador = new BookingRecyclerAdaptador(this::abrir);
         binding.lista.setAdapter(adaptador);
         binding.bTentar.setOnClickListener(v -> carregar());
-
-        carregar();
+        // o primeiro carregamento é o do onResume, que também atualiza ao voltar de uma reserva
     }
 
     private void carregar() {
@@ -77,14 +75,6 @@ public class ReservasAtivasFragment extends Fragment {
         if ("pendente".equalsIgnoreCase(booking.getStatus())) {
             Intent intent = new Intent(requireContext(), ReservaFormActivity.class);
             intent.putExtra(ReservaFormActivity.EXTRA_BOOKING_ID, booking.getId());
-            intent.putExtra(ReservaFormActivity.EXTRA_ANIMAL_ID, booking.getAnimalId());
-            intent.putExtra(ReservaFormActivity.EXTRA_QUARTO_ID, booking.getQuartoId());
-            intent.putExtra(ReservaFormActivity.EXTRA_DATA_INICIO, booking.getDataInicio());
-            intent.putExtra(ReservaFormActivity.EXTRA_DATA_FIM, booking.getDataFim());
-            intent.putIntegerArrayListExtra(
-                    ReservaFormActivity.EXTRA_SERVICOS_IDS,
-                    new ArrayList<>(booking.getServicosIds())
-            );
             startActivity(intent);
         } else {
             Intent intent = new Intent(requireContext(), MostrarReservaActivity.class);

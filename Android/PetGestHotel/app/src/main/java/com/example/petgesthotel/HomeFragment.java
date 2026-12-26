@@ -2,7 +2,6 @@ package com.example.petgesthotel;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -331,31 +330,9 @@ public class HomeFragment extends Fragment {
                 + " · " + noites + (noites == 1 ? " noite" : " noites"));
         item.tvNota.setText(nota);
         item.tvNota.setVisibility(nota == null ? View.GONE : View.VISIBLE);
-        pintarEstado(item, b);
+        EtiquetaEstado.pintar(item.tvEstado, b);
         item.tvPreco.setText(b.getPreco() > 0 ? String.format(PT, "%.2f €", b.getPreco()) : "");
         item.getRoot().setOnClickListener(aoTocar);
-    }
-
-    private void pintarEstado(ItemHomeReservaBinding item, Booking b) {
-        int fundo = R.color.pg_teal_soft;
-        int texto = R.color.pg_teal_dark;
-        String estado = b.getStatus() == null ? "" : b.getStatus();
-        switch (estado) {
-            case "pendente":
-                fundo = R.color.pg_aviso_fundo;
-                texto = R.color.pg_aviso;
-                break;
-            case "rejeitada":
-            case "cancelada":
-                fundo = R.color.pg_perigo_fundo;
-                texto = R.color.pg_perigo;
-                break;
-            default:
-                break;
-        }
-        item.tvEstado.setText(b.getStatusLabel());
-        item.tvEstado.setBackgroundTintList(ColorStateList.valueOf(cor(fundo)));
-        item.tvEstado.setTextColor(cor(texto));
     }
 
     private void mostrarAnimais() {

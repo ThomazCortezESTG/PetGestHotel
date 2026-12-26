@@ -18,11 +18,10 @@ import com.example.petgesthotel.api.ApiErro;
 import com.example.petgesthotel.databinding.ActivityReservaFormBinding;
 import com.example.petgesthotel.modelo.Animal;
 import com.example.petgesthotel.modelo.Booking;
+import com.example.petgesthotel.modelo.BookingAnimal;
 import com.example.petgesthotel.modelo.Quarto;
 import com.example.petgesthotel.modelo.ServicoExtra;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -30,23 +29,25 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.TimeUnit;
 
+/**
+ * Nova reserva, ou edição de uma que o hotel ainda não aceitou (com EXTRA_BOOKING_ID).
+ *
+ * O formulário trata de um animal. Se a reserva tiver mais (feitas no site), os outros ficam
+ * guardados em outrosAnimais e vão no pedido tal como estavam, para não saírem da reserva.
+ */
 public class ReservaFormActivity extends AppCompatActivity {
 
     public static final String EXTRA_ENTRADA = "entrada";
     public static final String EXTRA_SAIDA = "saida";
     public static final String EXTRA_BOOKING_ID = "extra_booking_id";
-    public static final String EXTRA_ANIMAL_ID = "extra_animal_id";
-    public static final String EXTRA_QUARTO_ID = "extra_quarto_id";
-    public static final String EXTRA_DATA_INICIO = "extra_data_inicio";
-    public static final String EXTRA_DATA_FIM = "extra_data_fim";
-    public static final String EXTRA_SERVICOS_IDS = "extra_servicos_ids";
 
     private int bookingIdEdicao = -1;
-    private int animalIdInicial = -1;
-    private int quartoIdInicial = -1;
-    private List<Integer> servicosIdsIniciais = new ArrayList<>();
+    /** Edição: o animal que está no formulário, como veio da API. */
+    private BookingAnimal linhaInicial = null;
+    /** Edição: os outros animais da reserva, que se mantêm como estão. */
+    private final List<BookingAnimal> outrosAnimais = new ArrayList<>();
+    private boolean datasMudaram = false;
 
     private ServicosRecyclerAdaptador servicosAdapter;
     private ActivityReservaFormBinding binding;
@@ -61,6 +62,7 @@ public class ReservaFormActivity extends AppCompatActivity {
     private String dataFimApi = null;
     private Calendar calendarioInicio = null;
     private Calendar calendarioFim = null;
+    private List<ServicoExtra> listaServicos = new ArrayList<>();
 
     private float total_preco = 0;
 
@@ -96,26 +98,6 @@ public class ReservaFormActivity extends AppCompatActivity {
             binding.toolbar.setTitle("Editar reserva");
             binding.bGuardar.setText("Guardar alterações");
 
-            animalIdInicial = getIntent().getIntExtra(EXTRA_ANIMAL_ID, -1);
-            quartoIdInicial = getIntent().getIntExtra(EXTRA_QUARTO_ID, -1);
-
-            ArrayList<Integer> sIds = getIntent().getIntegerArrayListExtra(EXTRA_SERVICOS_IDS);
-            if (sIds != null) {
-                servicosIdsIniciais = sIds;
-            }
-
-            String inicio = getIntent().getStringExtra(EXTRA_DATA_INICIO);
-            String fim = getIntent().getStringExtra(EXTRA_DATA_FIM);
-            if (inicio != null) {
-                dataInicioApi = inicio;
-                calendarioInicio = parseDataApi(inicio);
-                binding.etInicio.setText(formatarDataEcra(inicio));
-            }
-            if (fim != null) {
-                dataFimApi = fim;
-                calendarioFim = parseDataApi(fim);
-                binding.etFim.setText(formatarDataEcra(fim));
-            }
         } else {
             binding.toolbar.setTitle("Nova reserva");
         }
@@ -141,16 +123,64 @@ public class ReservaFormActivity extends AppCompatActivity {
             atualizarPrecoTotal();
         });
 
-        // 3. Carregar dados da API
-        carregarServicos();
-        carregarMeusAnimais();
-        carregarQuartos();
+        // 3. Carregar dados da API (ao editar, primeiro a reserva: diz o que fica escolhido)
+        if (bookingIdEdicao != -1) {
+            carregarReserva();
+        } else {
+            carregarListas();
+        }
 
         atualizarPrecoTotal();
     }
 
+    private void carregarListas() {
+        carregarServicos();
+        carregarMeusAnimais();
+        carregarQuartos();
+    }
 
-    /** Põe no formulário as datas que vieram da apresentação (ver EXTRA_ENTRADA). */
+    /** Pede a reserva à API em vez de confiar na lista, que pode já estar desatualizada. */
+    private void carregarReserva() {
+        binding.bGuardar.setEnabled(false);
+        apiClient.obterReserva(bookingIdEdicao, new ApiClient.Callback<Booking>() {
+            @Override
+            public void onSucesso(Booking reserva) {
+                List<BookingAnimal> linhas = reserva.getLinhas();
+                if (!linhas.isEmpty()) {
+                    linhaInicial = linhas.get(0);
+                    outrosAnimais.clear();
+                    outrosAnimais.addAll(linhas.subList(1, linhas.size()));
+                    // já aqui: se a lista de serviços falhar, guardar não perde os que estavam escolhidos
+                    servicosAdapter.setServicosSelecionados(linhaInicial.getServicos());
+                }
+                preencherDatas(reserva.getDataInicio(), reserva.getDataFim());
+                mostrarOutrosAnimais();
+                binding.bGuardar.setEnabled(true);
+                carregarListas();
+            }
+
+            @Override
+            public void onErro(ApiErro erro) {
+                Toast.makeText(ReservaFormActivity.this, erro.mensagem, Toast.LENGTH_LONG).show();
+                finish();
+            }
+        });
+    }
+
+    private void mostrarOutrosAnimais() {
+        if (outrosAnimais.isEmpty()) {
+            return;
+        }
+        List<String> nomes = new ArrayList<>();
+        for (BookingAnimal a : outrosAnimais) {
+            nomes.add(a.getNome() == null ? "outro animal" : a.getNome());
+        }
+        binding.tvOutros.setText("Esta reserva também inclui: " + String.join(", ", nomes)
+                + ". O quarto e os serviços mantêm-se; para os mudar, use o site.");
+        binding.tvOutros.setVisibility(android.view.View.VISIBLE);
+    }
+
+    /** Põe no formulário as datas que vieram da apresentação (ver EXTRA_ENTRADA) ou da reserva a editar. */
     private void preencherDatas(String entrada, String saida) {
         if (entrada == null || saida == null) {
             return;
@@ -178,10 +208,8 @@ public class ReservaFormActivity extends AppCompatActivity {
         apiClient.listarServicosExtras(new ApiClient.Callback<List<ServicoExtra>>() {
             @Override
             public void onSucesso(List<ServicoExtra> servicos) {
+                listaServicos = servicos;
                 servicosAdapter.setServicos(servicos);
-                if (!servicosIdsIniciais.isEmpty()) {
-                    servicosAdapter.setServicosSelecionados(servicosIdsIniciais);
-                }
                 atualizarPrecoTotal();
             }
 
@@ -205,9 +233,9 @@ public class ReservaFormActivity extends AppCompatActivity {
                 );
                 binding.acQuarto.setAdapter(adapter);
 
-                if (quartoIdInicial != -1) {
+                if (linhaInicial != null) {
                     for (Quarto q : listaQuartos) {
-                        if (q.getId() == quartoIdInicial) {
+                        if (q.getId() == linhaInicial.getIdQuarto()) {
                             quartoSelecionado = q;
                             binding.acQuarto.setText(q.toString(), false);
                             break;
@@ -228,7 +256,11 @@ public class ReservaFormActivity extends AppCompatActivity {
         apiClient.listarAnimais(new ApiClient.Callback<List<Animal>>() {
             @Override
             public void onSucesso(List<Animal> animais) {
-                listaAnimais = animais != null ? animais : new ArrayList<>();
+                listaAnimais = new ArrayList<>(animais);
+                // os outros animais da reserva já lá estão: não se podem escolher outra vez
+                for (BookingAnimal outro : outrosAnimais) {
+                    listaAnimais.removeIf(a -> a.getId() == outro.getIdAnimal());
+                }
 
                 List<String> nomes = new ArrayList<>();
                 for (Animal a : listaAnimais) {
@@ -242,9 +274,9 @@ public class ReservaFormActivity extends AppCompatActivity {
                 );
                 binding.acSeuAnimal.setAdapter(adapter);
 
-                if (animalIdInicial != -1) {
+                if (linhaInicial != null) {
                     for (Animal a : listaAnimais) {
-                        if (a.getId() == animalIdInicial) {
+                        if (a.getId() == linhaInicial.getIdAnimal()) {
                             animalSelecionado = a;
                             binding.acSeuAnimal.setText(a.getNome(), false);
                             break;
@@ -275,6 +307,13 @@ public class ReservaFormActivity extends AppCompatActivity {
                     String dataEcra = String.format(Locale.getDefault(), "%02d/%02d/%04d", dia, mes + 1, ano);
                     binding.etInicio.setText(dataEcra);
                     binding.tilInicio.setError(null);
+                    datasMudaram = true;
+                    // a saída tem de ser depois da entrada: se deixou de ser, escolhe-se outra vez
+                    if (dataFimApi != null && dataFimApi.compareTo(dataInicioApi) <= 0) {
+                        calendarioFim = null;
+                        dataFimApi = null;
+                        binding.etFim.setText("");
+                    }
                     atualizarPrecoTotal();
                 },
                 base.get(Calendar.YEAR),
@@ -283,14 +322,6 @@ public class ReservaFormActivity extends AppCompatActivity {
         );
 
         dialog.getDatePicker().setMinDate(hoje.getTimeInMillis());
-
-        if (calendarioFim != null) {
-            Calendar maxFim = (Calendar) calendarioFim.clone();
-            maxFim.set(Calendar.HOUR_OF_DAY, 23);
-            maxFim.set(Calendar.MINUTE, 59);
-            maxFim.set(Calendar.SECOND, 59);
-            dialog.getDatePicker().setMaxDate(maxFim.getTimeInMillis());
-        }
 
         dialog.show();
     }
@@ -311,6 +342,7 @@ public class ReservaFormActivity extends AppCompatActivity {
                     String dataEcra = String.format(Locale.getDefault(), "%02d/%02d/%04d", dia, mes + 1, ano);
                     binding.etFim.setText(dataEcra);
                     binding.tilFim.setError(null);
+                    datasMudaram = true;
                     atualizarPrecoTotal();
                 },
                 base.get(Calendar.YEAR),
@@ -318,10 +350,10 @@ public class ReservaFormActivity extends AppCompatActivity {
                 base.get(Calendar.DAY_OF_MONTH)
         );
 
-        long minData = calendarioInicio != null
-                ? calendarioInicio.getTimeInMillis()
-                : hoje.getTimeInMillis();
-        dialog.getDatePicker().setMinDate(minData);
+        // no mínimo uma noite: a API não aceita a saída no dia da entrada
+        Calendar minimo = (Calendar) (calendarioInicio != null ? calendarioInicio : hoje).clone();
+        minimo.add(Calendar.DAY_OF_MONTH, 1);
+        dialog.getDatePicker().setMinDate(minimo.getTimeInMillis());
 
         dialog.show();
     }
@@ -335,12 +367,33 @@ public class ReservaFormActivity extends AppCompatActivity {
             precoQuarto = quartoSelecionado.getPreco() * noites;
         }
 
-        total_preco = precoQuarto + precoServicos;
+        total_preco = precoQuarto + precoServicos + precoOutrosAnimais();
         binding.tvPrecoTotal.setText(String.format(
                 Locale.forLanguageTag("pt-PT"),
-                "Total estimado: %.2f €",
+                "%.2f €",
                 total_preco
         ));
+    }
+
+    /** Os outros animais da reserva também contam para o total. */
+    private float precoOutrosAnimais() {
+        float total = 0f;
+        for (BookingAnimal a : outrosAnimais) {
+            long noites = a.getDataInicio() != null
+                    ? calcularNoites(a.getDataInicio(), a.getDataFim())
+                    : calcularNoites(dataInicioApi, dataFimApi);
+            for (Quarto q : listaQuartos) {
+                if (q.getId() == a.getIdQuarto()) {
+                    total += q.getPreco() * noites;
+                }
+            }
+            for (ServicoExtra s : listaServicos) {
+                if (a.getServicos().contains(s.getId())) {
+                    total += s.getPreco();
+                }
+            }
+        }
+        return total;
     }
 
     private long calcularNoites(String inicio, String fim) {
@@ -351,7 +404,8 @@ public class ReservaFormActivity extends AppCompatActivity {
             Date d2 = sdf.parse(fim);
             if (d1 == null || d2 == null) return 0;
             long diffMs = d2.getTime() - d1.getTime();
-            long dias = TimeUnit.MILLISECONDS.toDays(diffMs);
+            // arredondado: na mudança da hora um dos dias só tem 23 horas
+            long dias = Math.round(diffMs / 86_400_000.0);
             return Math.max(1, dias);
         } catch (ParseException e) {
             return 0;
@@ -367,30 +421,10 @@ public class ReservaFormActivity extends AppCompatActivity {
         return c;
     }
 
-    private Calendar parseDataApi(String dataApi) {
-        try {
-            String[] p = dataApi.split("-");
-            Calendar c = getHojeZerado();
-            c.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]));
-            return c;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private String formatarDataEcra(String dataApi) {
-        try {
-            String[] p = dataApi.split("-");
-            return p[2] + "/" + p[1] + "/" + p[0];
-        } catch (Exception e) {
-            return dataApi;
-        }
-    }
-
     private void confirmarCancelamento() {
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Cancelar reserva")
-                .setMessage("Tens a certeza que queres cancelar esta reserva?")
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Cancelar reserva?")
+                .setMessage("O pedido deixa de ficar à espera do hotel. Não dá para voltar atrás.")
                 .setNegativeButton("Não", null)
                 .setPositiveButton("Sim, cancelar", (dialog, which) -> cancelarReserva())
                 .show();
@@ -435,7 +469,15 @@ public class ReservaFormActivity extends AppCompatActivity {
             return;
         }
 
-        List<Integer> servicosSelecionados = servicosAdapter.getServicosSelecionados();
+        BookingAnimal escolhido = new BookingAnimal(animalSelecionado.getId(), quartoSelecionado.getId(),
+                servicosAdapter.getServicosSelecionados());
+        // se o animal tinha datas só dele, mantêm-se enquanto as da reserva não mudarem
+        if (linhaInicial != null && !datasMudaram && linhaInicial.getIdAnimal() == animalSelecionado.getId()) {
+            escolhido.setDatas(linhaInicial.getDataInicio(), linhaInicial.getDataFim());
+        }
+        List<BookingAnimal> animais = new ArrayList<>();
+        animais.add(escolhido);
+        animais.addAll(outrosAnimais);
 
         binding.bGuardar.setEnabled(false);
 
@@ -458,24 +500,9 @@ public class ReservaFormActivity extends AppCompatActivity {
         };
 
         if (bookingIdEdicao != -1) {
-            apiClient.atualizarReserva(
-                    bookingIdEdicao,
-                    animalSelecionado.getId(),
-                    quartoSelecionado.getId(),
-                    dataInicioApi,
-                    dataFimApi,
-                    servicosSelecionados,
-                    callback
-            );
+            apiClient.atualizarReserva(bookingIdEdicao, dataInicioApi, dataFimApi, animais, callback);
         } else {
-            apiClient.criarReserva(
-                    animalSelecionado.getId(),
-                    quartoSelecionado.getId(),
-                    dataInicioApi,
-                    dataFimApi,
-                    servicosSelecionados,
-                    callback
-            );
+            apiClient.criarReserva(dataInicioApi, dataFimApi, animais, callback);
         }
     }
 }

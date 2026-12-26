@@ -5,12 +5,13 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="10dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardCornerRadius="16dp"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="12dp"
     app:cardElevation="0dp"
-    app:strokeColor="@color/pg_ink_2"
+    app:strokeColor="@color/pg_line"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -24,8 +25,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="6dp"
+            android:fontFamily="@font/bricolage_grotesque"
             android:textColor="@color/pg_navy"
-            android:textSize="15sp"
+            android:textSize="18sp"
             android:textStyle="bold"
             tools:text="Tobias\nMel" />
 
@@ -40,21 +42,19 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/pg_navy"
-                android:textSize="17sp"
-                android:textStyle="bold"
+                android:textColor="@color/pg_ink_2"
+                android:textSize="15sp"
                 tools:text="25/11/2026 → 04/12/2026" />
 
             <TextView
                 android:id="@+id/tvEstado"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_circulo"
-                android:backgroundTint="@color/pg_teal"
+                android:background="@drawable/bg_etiqueta"
                 android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:textColor="@color/white"
-                android:textSize="12sp"
+                android:paddingVertical="2dp"
+                android:textColor="@color/pg_teal_dark"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 tools:text="Concluída" />
         </LinearLayout>
@@ -64,8 +64,9 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textColor="@color/pg_ink_2"
-            android:textSize="14sp"
+            android:textColor="@color/pg_navy"
+            android:textSize="15sp"
+            android:textStyle="bold"
             tools:text="280,00 €" />
 
         <TextView

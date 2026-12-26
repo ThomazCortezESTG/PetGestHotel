@@ -13,14 +13,14 @@ import java.util.Locale;
 
 public class Booking {
     private int id, id_user;
-    private int animalId = -1;
-    private int quartoId = -1;
     private Date datainicio, datafim;
     private String dataInicioApi, dataFimApi;
     private String status, statusLabel, motivo_rejeicao;
     private float preco;
     private List<String> animais = new ArrayList<>();
-    private List<Integer> servicosIds = new ArrayList<>();
+    /** Os mesmos animais, com o quarto e os serviços de cada um. */
+    private final List<BookingAnimal> linhas = new ArrayList<>();
+    private boolean podeCancelar;
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
@@ -28,19 +28,13 @@ public class Booking {
     public int getId_user() { return id_user; }
     public void setId_user(int id_user) { this.id_user = id_user; }
 
-    public int getAnimalId() { return animalId; }
-    public void setAnimalId(int animalId) { this.animalId = animalId; }
-
-    public int getQuartoId() { return quartoId; }
-    public void setQuartoId(int quartoId) { this.quartoId = quartoId; }
-
     public Date getDatainicio() { return datainicio; }
     public void setDatainicio(Date datainicio) { this.datainicio = datainicio; }
 
     public Date getDatafim() { return datafim; }
     public void setDatafim(Date datafim) { this.datafim = datafim; }
 
-    /** Datas no formato "yyyy-MM-dd" para enviar no Intent da ReservaFormActivity. */
+    /** Datas no formato "yyyy-MM-dd" como a API as recebe. */
     public String getDataInicio() { return dataInicioApi; }
     public String getDataFim() { return dataFimApi; }
 
@@ -88,7 +82,10 @@ public class Booking {
 
     public boolean isPendente() { return "pendente".equalsIgnoreCase(status); }
 
-    public List<Integer> getServicosIds() { return servicosIds; }
+    public List<BookingAnimal> getLinhas() { return linhas; }
+
+    /** A API diz se o cliente ainda pode cancelar (só vem no detalhe da reserva). */
+    public boolean podeCancelar() { return podeCancelar; }
 
     public boolean isAtiva() {
         return "pendente".equalsIgnoreCase(status)
@@ -112,23 +109,14 @@ public class Booking {
         b.status = Json.texto(json, "status");
         b.statusLabel = Json.texto(json, "status_label");
         b.motivo_rejeicao = Json.texto(json, "motivo_rejeicao");
+        b.podeCancelar = json.optBoolean("pode_cancelar", false);
 
         JSONArray lista = json.optJSONArray("animais");
         if (lista != null) {
             for (int i = 0; i < lista.length(); i++) {
                 JSONObject obj = lista.optJSONObject(i);
                 if (obj != null) {
-                    // Formato completo (com id_animal, id_quarto, servicos e nome opcional)
-                    if (i == 0) {
-                        b.animalId = obj.optInt("id_animal", -1);
-                        b.quartoId = obj.optInt("id_quarto", -1);
-                        JSONArray arrServicos = obj.optJSONArray("servicos");
-                        if (arrServicos != null) {
-                            for (int j = 0; j < arrServicos.length(); j++) {
-                                b.servicosIds.add(arrServicos.optInt(j));
-                            }
-                        }
-                    }
+                    b.linhas.add(BookingAnimal.fromJson(obj));
                     String nome = Json.texto(obj, "nome");
                     if (nome != null) {
                         b.animais.add(nome);

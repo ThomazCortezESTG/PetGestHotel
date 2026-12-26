@@ -4,9 +4,9 @@ namespace backend\modules\api\controllers;
 
 use common\models\Animal;
 use common\models\Booking;
-use common\models\BookingAnimal;
 use common\models\BookingAnimalQuarto;
 use common\models\BookingAnimalServico;
+use common\models\Quarto;
 use Yii;
 use yii\data\ActiveDataProvider;
 use yii\filters\AccessControl;
@@ -71,26 +71,6 @@ class BookingController extends ActiveController
             throw new NotFoundHttpException('Esta reserva não existe ou não é sua.');
         }
 
-        $baQuartos = BookingAnimalQuarto::find()
-            ->where(['id_booking' => $booking->id])
-            ->all();
-
-        $animais = [];
-        foreach ($baQuartos as $baq) {
-            $animal = Animal::findOne($baq->id_animal);
-            $servicosIds = BookingAnimalServico::find()
-                ->select('id_servico')
-                ->where(['id_booking_animal' => $baq->id])
-                ->column();
-
-            $animais[] = [
-                'id_animal' => (int) $baq->id_animal,
-                'nome' => $animal ? $animal->nome : null,
-                'id_quarto' => (int) $baq->id_quarto,
-                'servicos' => array_map('intval', $servicosIds),
-            ];
-        }
-
         return [
             'id' => (int) $booking->id,
             'id_user' => (int) $booking->id_user,
@@ -98,88 +78,28 @@ class BookingController extends ActiveController
             'datafim' => $booking->datafim,
             'preco' => (float) $booking->preco,
             'status' => $booking->status,
+            'status_label' => $booking->getStatusLabel(),
             'motivo_rejeicao' => $booking->motivo_rejeicao,
-            'animais' => $animais,
+            'pode_cancelar' => $booking->podeSerCanceladaPeloCliente(),
+            'animais' => $booking->toArray(['animais'])['animais'],
         ];
     }
 
-    /** POST api/bookings */
+    /**
+     * POST api/bookings e PUT api/bookings/{id} recebem o mesmo corpo:
+     * {"datainicio": "AAAA-MM-DD", "datafim": "AAAA-MM-DD",
+     *  "animais": [{"id_animal", "id_quarto", "servicos": [ids], "datainicio"?, "datafim"?}]}
+     *
+     * As datas dentro de um animal são opcionais (só quando ele não fica a estadia toda).
+     * Dados inválidos: 422 [{"field": "...", "message": "..."}], como no resto da API.
+     */
     public function actionCreate()
     {
-        $body = Yii::$app->request->getBodyParams();
-        $userId = Yii::$app->user->id;
-
-        if (empty($body['datainicio']) || empty($body['datafim']) || empty($body['animais'])) {
-            throw new BadRequestHttpException('Campos obrigatórios em falta: datainicio, datafim ou animais.');
-        }
-
-        $transaction = Yii::$app->db->beginTransaction();
-
-        try {
-            $booking = new Booking();
-            $booking->id_user = $userId;
-            $booking->datainicio = $body['datainicio'];
-            $booking->datafim = $body['datafim'];
-            $booking->status = Booking::STATUS_PENDENTE;
-
-            if (!$booking->save()) {
-                $transaction->rollBack();
-                Yii::$app->response->statusCode = 422;
-                return ['errors' => $booking->getErrors()];
-            }
-
-            foreach ($body['animais'] as $item) {
-                $idAnimal = (int) ($item['id_animal'] ?? 0);
-                $idQuarto = (int) ($item['id_quarto'] ?? 0);
-
-                $animalExiste = Animal::find()
-                    ->where(['id' => $idAnimal, 'id_user' => $userId])
-                    ->exists();
-
-                if (!$animalExiste) {
-                    throw new BadRequestHttpException("O animal ID {$idAnimal} não é válido ou não pertence ao utilizador.");
-                }
-
-                //booking_animal_quarto
-                $baQuarto = new BookingAnimalQuarto();
-                $baQuarto->id_booking = $booking->id;
-                $baQuarto->id_animal = $idAnimal;
-                $baQuarto->id_quarto = $idQuarto;
-                $baQuarto->datainicio = $booking->datainicio;
-                $baQuarto->datafim = $booking->datafim;
-
-                if (!$baQuarto->save()) {
-                    $transaction->rollBack();
-                    Yii::$app->response->statusCode = 422;
-                    return ['errors' => $baQuarto->getErrors()];
-                }
-
-                if (!empty($item['servicos']) && is_array($item['servicos'])) {
-                    foreach ($item['servicos'] as $idServico) {
-                        $baServico = new BookingAnimalServico();
-                        $baServico->id_booking_animal = $baQuarto->id;
-                        $baServico->id_servico = (int) $idServico;
-
-                        if (!$baServico->save()) {
-                            $transaction->rollBack();
-                            Yii::$app->response->statusCode = 422;
-                            return ['errors' => $baServico->getErrors()];
-                        }
-                    }
-                }
-            }
-            $booking->calcularPreco();
-            $transaction->commit();
-            Yii::$app->response->statusCode = 201;
-            return $booking;
-
-        } catch (\Throwable $e) {
-            $transaction->rollBack();
-            if ($e instanceof BadRequestHttpException) {
-                throw $e;
-            }
-            throw new ServerErrorHttpException('Erro ao criar reserva: ' . $e->getMessage());
-        }
+        $booking = new Booking([
+            'id_user' => Yii::$app->user->id,
+            'status' => Booking::STATUS_PENDENTE,
+        ]);
+        return $this->guardar($booking);
     }
 
     /** GET api/bookings/ativas */
@@ -215,100 +135,166 @@ class BookingController extends ActiveController
         }
     }
 
+    /**
+     * PUT api/bookings/{id}: só enquanto está pendente.
+     * A lista "animais" substitui a que estava: um animal que não venha no pedido sai da reserva.
+     */
     public function actionUpdate($id)
     {
-        $userId = Yii::$app->user->id;
-        $booking = Booking::findOne(['id' => $id, 'id_user' => $userId]);
+        $booking = Booking::findOne(['id' => (int) $id, 'id_user' => Yii::$app->user->id]);
 
         if (!$booking) {
-            throw new \yii\web\NotFoundHttpException('Reserva não encontrada.');
+            throw new NotFoundHttpException('Reserva não encontrada.');
         }
-
-        if ($booking->status !== Booking::STATUS_PENDENTE) {
+        if (!$booking->podeSerEditadaPeloCliente()) {
             throw new BadRequestHttpException('Apenas reservas pendentes podem ser editadas.');
         }
+        return $this->guardar($booking);
+    }
 
+    /**
+     * Valida e grava a reserva com as mesmas regras do site (frontend BookingController::guardar):
+     * o animal não pode ter outra reserva nesses dias e tem de haver lugar no quarto.
+     * Devolve a reserva gravada, ou os erros (422) sem gravar nada.
+     */
+    private function guardar(Booking $booking)
+    {
+        $nova = $booking->isNewRecord;
         $body = Yii::$app->request->getBodyParams();
 
-        if (empty($body['datainicio']) || empty($body['datafim']) || empty($body['animais'])) {
+        if (empty($body['datainicio']) || empty($body['datafim']) || empty($body['animais']) || !is_array($body['animais'])) {
             throw new BadRequestHttpException('Campos obrigatórios em falta: datainicio, datafim ou animais.');
+        }
+        if (!self::dataValida($body['datainicio']) || !self::dataValida($body['datafim'])) {
+            return $this->invalido('datainicio', 'As datas têm de estar no formato AAAA-MM-DD.');
+        }
+
+        $booking->datainicio = $body['datainicio'];
+        $booking->datafim = $body['datafim'];
+        if (!$booking->validate()) {
+            return $booking; // o serializer do Yii responde 422 com o erro de cada campo
         }
 
         $transaction = Yii::$app->db->beginTransaction();
-
         try {
-            $booking->datainicio = $body['datainicio'];
-            $booking->datafim = $body['datafim'];
-
-            if (!$booking->save()) {
+            $erro = $this->gravarComAnimais($booking, $body['animais'], $nova);
+            if ($erro !== null) {
                 $transaction->rollBack();
-                Yii::$app->response->statusCode = 422;
-                return ['errors' => $booking->getErrors()];
+                return $erro;
             }
-
-            // Apagar serviços e quartos/animais antigos desta reserva
-            $baQuartosAntigos = BookingAnimalQuarto::find()
-                ->select('id')
-                ->where(['id_booking' => $booking->id])
-                ->column();
-
-            if (!empty($baQuartosAntigos)) {
-                BookingAnimalServico::deleteAll(['id_booking_animal' => $baQuartosAntigos]);
-                BookingAnimalQuarto::deleteAll(['id_booking' => $booking->id]);
-            }
-
-            // Inserir novamente os animais, quartos e serviços enviados
-            foreach ($body['animais'] as $item) {
-                $idAnimal = (int) ($item['id_animal'] ?? 0);
-                $idQuarto = (int) ($item['id_quarto'] ?? 0);
-
-                $animalExiste = Animal::find()
-                    ->where(['id' => $idAnimal, 'id_user' => $userId])
-                    ->exists();
-
-                if (!$animalExiste) {
-                    throw new BadRequestHttpException("O animal ID {$idAnimal} não é válido ou não pertence ao utilizador.");
-                }
-
-                $baQuarto = new BookingAnimalQuarto();
-                $baQuarto->id_booking = $booking->id;
-                $baQuarto->id_animal = $idAnimal;
-                $baQuarto->id_quarto = $idQuarto;
-                $baQuarto->datainicio = $booking->datainicio;
-                $baQuarto->datafim = $booking->datafim;
-
-                if (!$baQuarto->save()) {
-                    $transaction->rollBack();
-                    Yii::$app->response->statusCode = 422;
-                    return ['errors' => $baQuarto->getErrors()];
-                }
-
-                if (!empty($item['servicos']) && is_array($item['servicos'])) {
-                    foreach ($item['servicos'] as $idServico) {
-                        $baServico = new BookingAnimalServico();
-                        $baServico->id_booking_animal = $baQuarto->id;
-                        $baServico->id_servico = (int) $idServico;
-
-                        if (!$baServico->save()) {
-                            $transaction->rollBack();
-                            Yii::$app->response->statusCode = 422;
-                            return ['errors' => $baServico->getErrors()];
-                        }
-                    }
-                }
-            }
-            $booking->calcularPreco();
             $transaction->commit();
-            Yii::$app->response->statusCode = 200;
-            return $booking;
-
         } catch (\Throwable $e) {
             $transaction->rollBack();
-            if ($e instanceof BadRequestHttpException) {
-                throw $e;
-            }
-            throw new ServerErrorHttpException('Erro ao atualizar reserva: ' . $e->getMessage());
+            Yii::error($e, __METHOD__);
+            throw new ServerErrorHttpException('Não foi possível guardar a reserva. Tente novamente.');
         }
+
+        Yii::$app->response->statusCode = $nova ? 201 : 200;
+        return Booking::findOne($booking->id);
+    }
+
+    /** A parte de guardar() que corre dentro da transação. Devolve null se correu bem, ou os erros. */
+    private function gravarComAnimais(Booking $booking, array $itens, bool $nova): ?array
+    {
+        $linhas = [];
+        foreach ($itens as $item) {
+            $idAnimal = (int) ($item['id_animal'] ?? 0);
+            if (isset($linhas[$idAnimal])) {
+                return $this->invalido('animais', 'O mesmo animal aparece duas vezes na reserva.');
+            }
+            $linhas[$idAnimal] = [
+                'quarto' => (int) ($item['id_quarto'] ?? 0),
+                'servicos' => array_unique(array_map('intval', (array) ($item['servicos'] ?? []))),
+                'inicio' => ($item['datainicio'] ?? null) ?: $booking->datainicio,
+                'fim' => ($item['datafim'] ?? null) ?: $booking->datafim,
+            ];
+        }
+
+        // tranca os animais (os novos e os que já lá estavam): dois pedidos ao mesmo tempo esperam um pelo outro
+        $antigos = $nova ? [] : BookingAnimalQuarto::find()
+            ->select(['id_animal', 'id'])->where(['id_booking' => $booking->id])->indexBy('id')->column();
+        Booking::bloquearAnimais(array_merge(array_keys($linhas), $antigos));
+
+        // o hotel pode ter respondido enquanto o cliente editava
+        if (!$nova && Booking::find()->select('status')->where(['id' => $booking->id])->scalar() !== Booking::STATUS_PENDENTE) {
+            return $this->invalido('status', 'O hotel já respondeu a esta reserva, por isso já não pode ser alterada.');
+        }
+
+        $nomes = Animal::find()->select(['nome', 'id'])
+            ->where(['id' => array_keys($linhas), 'id_user' => Yii::$app->user->id])
+            ->indexBy('id')->column();
+
+        $datas = [];
+        $pedidos = [];
+        foreach ($linhas as $idAnimal => $l) {
+            if (!isset($nomes[$idAnimal])) {
+                return $this->invalido('animais', 'Um dos animais não existe ou não é seu.');
+            }
+            if (!self::dataValida($l['inicio']) || !self::dataValida($l['fim']) || $l['fim'] <= $l['inicio']
+                || $l['inicio'] < $booking->datainicio || $l['fim'] > $booking->datafim) {
+                return $this->invalido('animais', 'As datas de ' . $nomes[$idAnimal] . ' têm de ficar dentro das datas da reserva.');
+            }
+            $datas[$idAnimal] = [$l['inicio'], $l['fim']];
+            $pedidos[] = [$l['quarto'], $l['inicio'], $l['fim']];
+        }
+
+        $ignorar = $nova ? null : (int) $booking->id;
+        if ($conflitos = Booking::sobreposicoes($datas, $ignorar)) {
+            return $this->invalido('animais', implode(' ', $conflitos));
+        }
+        if ($semLugar = Quarto::semLugar($pedidos, $ignorar)) {
+            return $this->invalido('id_quarto', $semLugar . ' Escolha outro quarto ou outras datas.');
+        }
+
+        if (!$booking->save(false)) {
+            throw new \RuntimeException('A reserva não foi gravada.');
+        }
+
+        // apaga as linhas antigas e volta a criá-las (os serviços primeiro, por causa da chave estrangeira)
+        if ($antigos !== []) {
+            BookingAnimalServico::deleteAll(['id_booking_animal' => array_keys($antigos)]);
+            BookingAnimalQuarto::deleteAll(['id_booking' => $booking->id]);
+        }
+        foreach ($linhas as $idAnimal => $l) {
+            $proprias = $l['inicio'] !== $booking->datainicio || $l['fim'] !== $booking->datafim;
+            $baQuarto = new BookingAnimalQuarto([
+                'id_booking' => $booking->id,
+                'id_animal' => $idAnimal,
+                'id_quarto' => $l['quarto'],
+                'datainicio' => $proprias ? $l['inicio'] : null,
+                'datafim' => $proprias ? $l['fim'] : null,
+            ]);
+            if (!$baQuarto->save()) {
+                return $this->invalido('id_quarto', 'Escolha um quarto válido.');
+            }
+            foreach ($l['servicos'] as $idServico) {
+                $baServico = new BookingAnimalServico([
+                    'id_booking_animal' => $baQuarto->id,
+                    'id_servico' => $idServico,
+                ]);
+                if (!$baServico->save()) {
+                    return $this->invalido('servicos', 'Um dos serviços escolhidos já não existe.');
+                }
+            }
+        }
+        $booking->calcularPreco();
+        return null;
+    }
+
+    /** Resposta 422 no formato que o Yii usa para erros de validação (e que a app sabe ler). */
+    private function invalido(string $campo, string $mensagem): array
+    {
+        Yii::$app->response->statusCode = 422;
+        return [['field' => $campo, 'message' => $mensagem]];
+    }
+
+    private static function dataValida($data): bool
+    {
+        if (!is_string($data)) {
+            return false;
+        }
+        $d = \DateTimeImmutable::createFromFormat('!Y-m-d', $data);
+        return $d !== false && $d->format('Y-m-d') === $data;
     }
 
     /** POST api/bookings/{id}/cancelar */

@@ -124,6 +124,12 @@ class Quarto extends \yii\db\ActiveRecord
         return $this->getApresentacao()['nome'];
     }
 
+    /** Na API vai também o nome a mostrar ("Standard"), para a app dizer o mesmo que o site. */
+    public function fields()
+    {
+        return array_merge(parent::fields(), ['nome' => 'nome']);
+    }
+
     /**
      * Gets query for [[BookingAnimalQuartos]].
      *
