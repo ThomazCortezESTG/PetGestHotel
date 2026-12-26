@@ -77,6 +77,10 @@ return [
                 ],
                 [
                     'class' => \yii\rest\UrlRule::class,
+                    'controller' => ['api/avaliacoes' => 'api/avaliacao'],
+                ],
+                [
+                    'class' => \yii\rest\UrlRule::class,
                     'controller' => ['api/racas' => 'api/raca'],
                     'only' => ['index', 'view', 'options'],
                 ],
