@@ -73,7 +73,6 @@ public class ReservasAtivasFragment extends Fragment {
         });
     }
 
-    /** Abre o detalhe da reserva. */
     private void abrir(Booking booking) {
         if ("pendente".equalsIgnoreCase(booking.getStatus())) {
             Intent intent = new Intent(requireContext(), ReservaFormActivity.class);
@@ -88,11 +87,9 @@ public class ReservasAtivasFragment extends Fragment {
             );
             startActivity(intent);
         } else {
-            android.widget.Toast.makeText(
-                    requireContext(),
-                    "Apenas reservas pendentes podem ser editadas.",
-                    android.widget.Toast.LENGTH_SHORT
-            ).show();
+            Intent intent = new Intent(requireContext(), MostrarReservaActivity.class);
+            intent.putExtra(MostrarReservaActivity.EXTRA_BOOKING_ID, booking.getId());
+            startActivity(intent);
         }
     }
 

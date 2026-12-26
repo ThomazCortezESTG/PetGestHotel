@@ -1,5 +1,6 @@
 package com.example.petgesthotel;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,6 +16,7 @@ import com.example.petgesthotel.api.ApiErro;
 import com.example.petgesthotel.databinding.FragmentReservasPassadaBinding;
 import com.example.petgesthotel.modelo.Booking;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class ReservasPassadaFragment extends Fragment {
@@ -67,9 +69,10 @@ public class ReservasPassadaFragment extends Fragment {
     }
 
     private void abrir(Booking booking) {
-        // TODO: abrir o detalhe da reserva quando existir
+        Intent intent = new Intent(requireContext(), MostrarReservaActivity.class);
+        intent.putExtra(MostrarReservaActivity.EXTRA_BOOKING_ID, booking.getId());
+        startActivity(intent);
     }
-
     @Override
     public void onDestroyView() {
         super.onDestroyView();
