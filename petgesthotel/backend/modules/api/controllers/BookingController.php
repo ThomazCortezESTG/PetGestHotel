@@ -13,6 +13,7 @@ use yii\filters\AccessControl;
 use yii\filters\auth\HttpBearerAuth;
 use yii\rest\ActiveController;
 use yii\web\BadRequestHttpException;
+use yii\web\ConflictHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\ServerErrorHttpException;
 
@@ -42,6 +43,11 @@ class BookingController extends ActiveController
                     'allow' => true,
                     'actions' => ['create', 'update', 'cancelar'],
                     'roles' => ['createBooking'],
+                ],
+                [
+                    'allow' => true,
+                    'actions' => ['delete'],
+                    'roles' => ['cancelOwnBooking'],
                 ],
             ],
         ];
@@ -295,6 +301,37 @@ class BookingController extends ActiveController
         }
         $d = \DateTimeImmutable::createFromFormat('!Y-m-d', $data);
         return $d !== false && $d->format('Y-m-d') === $data;
+    }
+
+    /**
+     * DELETE api/bookings/{id}: apaga de vez um pedido a que o hotel ainda não respondeu (204).
+     * Depois da resposta a reserva tem conversa e histórico: já só se pode cancelar (409).
+     */
+    public function actionDelete($id): void
+    {
+        $booking = Booking::findOne(['id' => (int) $id, 'id_user' => Yii::$app->user->id]);
+        if (!$booking) {
+            throw new NotFoundHttpException('Esta reserva não existe ou não é sua.');
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            // tranca os animais e volta a ler o estado: o hotel pode estar a aceitar neste momento
+            Booking::bloquearAnimais(array_map(static fn ($l) => (int) $l->id_animal, $booking->bookingAnimalQuartos));
+            $booking->refresh();
+            if ($booking->status !== Booking::STATUS_PENDENTE) {
+                throw new ConflictHttpException('O hotel já respondeu a esta reserva, por isso não pode ser apagada.');
+            }
+            if ($booking->delete() === false) {
+                throw new ServerErrorHttpException('Não foi possível apagar a reserva. Tente novamente.');
+            }
+            $transaction->commit();
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            throw $e;
+        }
+
+        Yii::$app->response->statusCode = 204;
     }
 
     /** POST api/bookings/{id}/cancelar */
